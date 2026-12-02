@@ -6,7 +6,7 @@ Ogni scelta ha il suo motivo accanto. Se una scelta cambia, cambia qui prima che
 
 ## Struttura
 - Niente barra in basso: la scheda si sceglie una volta per seduta, quindi sta in alto come riga di nomi. La zona del pollice resta al recupero e al pulsante della serie.
-- Impostazioni in alto a destra. Dentro: Schede, Programma (solo se collegato), Storico, Recupero, Aspetto, Dati, Sincronizzazione, App. Sono cose che si toccano di rado.
+- Impostazioni in alto a destra. Dentro: Schede, Programma (solo se collegato), Storico, Consigli, Recupero, Aspetto, Dati, Sincronizzazione, App. Sono cose che si toccano di rado.
 - Lo swipe indietro di iOS risale di un livello, non esce dall'app.
 
 ## Allenamento
@@ -15,6 +15,8 @@ Ogni scelta ha il suo motivo accanto. Se una scelta cambia, cambia qui prima che
 - Dopo "Serie fatta" parte il recupero e si passa da soli alla serie dopo. Finito l'esercizio si apre il prossimo da fare.
 - In cima il conto della seduta: serie fatte sul totale e una striscia di tacche, una per serie, raggruppate per esercizio.
 - Se Cowork ha preparato il giorno, sotto il conto c'e' una riga calma "In programma oggi" con la sua nota: testo, nessun riquadro colorato. L'esercizio preparato dice "Preparato per oggi" al posto del consiglio.
+- Il consiglio e' una riga sola sopra le serie, con "Applica". L'etichetta dice da dove viene: "Consiglio" quando parla la regola fissa, "Stima su N sedute" quando parla la stima della forza (dalla terza seduta con quell'esercizio). Dopo ogni "Serie fatta" la stima si rifa' sulle serie che restano; se la giornata si scosta dal solito la frase lo dice in testa ("Oggi sei sotto il tuo solito: ..."). Niente percentuali ne' grafici: in palestra serve un carico e un numero di reps.
+- In Impostazioni, "Consigli" spiega in due frasi come nasce il consiglio e, con almeno 20 serie di confronto nello storico, dice di quante reps sbaglia la stima accanto a chi si aspetta le reps dell'ultima volta. E' un conto fatto sul telefono con i dati di chi lo usa: se la stima non batte "come l'ultima volta", si legge li'.
 
 ## Recupero
 - Fascia attaccata al bordo basso, larga quanto lo schermo: tempo grande, durata (1:30, 2:00, 3:00 a rotazione), Musica, nascondi, Salta.
