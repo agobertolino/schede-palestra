@@ -4,7 +4,7 @@
   const K = {
     sessioni: 'sp.sessioni', bozza: 'sp.bozza', durata: 'sp.durata',
     timer: 'sp.timer', tab: 'sp.tab', schede: 'sp.schede', ridotto: 'sp.ridotto', catalogo: 'sp.catalogo',
-    schedeUtente: 'sp.schedeUtente', tema: 'sp.tema', suono: 'sp.suono'
+    schedeUtente: 'sp.schedeUtente', tema: 'sp.tema', suono: 'sp.suono', aggiornamento: 'sp.aggiornamento'
   };
   function leggi(k, def) {
     try {
@@ -905,8 +905,9 @@
 
   // ---------- Vista: impostazioni ----------
   // Riga di elenco toccabile. La freccia c'e' solo quando porta a un'altra pagina.
-  function rigaNav(az, id, titolo, sotto, extra, azione) {
-    return '<li><button type="button" class="riga-nav" data-az="' + az + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + '>' + (extra || '') +
+  function rigaNav(az, id, titolo, sotto, extra, azione, disabilitata) {
+    return '<li><button type="button" class="riga-nav" data-az="' + az + '"' + (id ? ' data-id="' + esc(id) + '"' : '') +
+      (disabilitata ? ' disabled aria-busy="true"' : '') + '>' + (extra || '') +
       '<span class="riga-testo"><strong>' + esc(titolo) + '</strong><small>' + esc(sotto) + '</small></span>' + (azione ? '' : ICONA.avanti) + '</button></li>';
   }
   function htmlConferma(testo, azAnnulla, azOk, etiOk) {
@@ -952,6 +953,11 @@
         rigaNav('importa', '', 'Ripristina da un backup', 'Sostituisce lo storico attuale', '', true) + '</ul>';
     }
     h += '<p class="aiuto">Tutto resta salvato solo su questo telefono. Scarica un backup ogni tanto.</p>';
+
+    h += '<h2 class="sez">App</h2><ul class="lista">' +
+      rigaNav('aggiorna', '', aggiornando ? 'Controllo in corso…' : 'Aggiorna l\'app',
+        aggiornando ? 'Sto scaricando i file nuovi.'
+          : (versione !== null ? 'Versione ' + versione + '. ' : '') + 'Scarica l\'ultima e riapre l\'app.', '', true, aggiornando) + '</ul>';
     main.innerHTML = h;
   }
 
@@ -1261,6 +1267,61 @@
     toast('Storico ripristinato');
   }
 
+  // ---------- Aggiornamento dell'app ----------
+  // Il service worker rinnova la cache in background, ma la versione nuova si vede solo alla riapertura dopo.
+  // Il tasto la scarica subito e ricarica la pagina. L'allenamento in corso e il recupero sono gia' in localStorage.
+  let versione = null;      // numero letto dal nome della cache (schede-palestra-vN)
+  let aggiornando = false;
+  async function versioneApp() {
+    try {
+      const n = (await caches.keys()).map((k) => /^schede-palestra-v(\d+)$/.exec(k)).filter(Boolean).map((m) => Number(m[1]));
+      return n.length ? Math.max(...n) : null;
+    } catch (e) { return null; /* niente Cache API */ }
+  }
+  // Un'attesa che non si blocca mai: dopo "ms" l'operazione conta come fallita.
+  const entro = (promessa, ms) => Promise.race([promessa,
+    new Promise((ok, no) => setTimeout(() => no(new Error('tempo scaduto')), ms))]);
+  function attivato(sw) {
+    return new Promise((ok) => {
+      if (sw.state === 'activated') { ok(); return; }
+      sw.addEventListener('statechange', () => { if (sw.state === 'activated') ok(); });
+    });
+  }
+  function chiediAggiornamento(sw) {
+    return new Promise((ok, no) => {
+      const canale = new MessageChannel();
+      canale.port1.onmessage = (e) => (e.data && e.data.ok ? ok() : no(new Error('download non riuscito')));
+      sw.postMessage({ tipo: 'aggiorna' }, [canale.port2]);
+    });
+  }
+  async function aggiornaApp() {
+    if (aggiornando) return;
+    aggiornando = true;
+    if (vista === 'impostazioni') mantieniScroll(renderImpostazioni);
+    try {
+      const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+      if (reg) {
+        let trovato = false;
+        const segna = () => { trovato = true; };
+        reg.addEventListener('updatefound', segna);
+        try {
+          await entro(reg.update(), 10000); // cerca un sw.js nuovo (fallisce se sei offline)
+          // update() a volte risponde un attimo prima che il worker nuovo compaia: si aspetta fino a 2 secondi.
+          for (let i = 0; i < 10 && !trovato && !reg.installing && !reg.waiting; i++) await new Promise((ok) => setTimeout(ok, 200));
+        } finally { reg.removeEventListener('updatefound', segna); }
+        const sw = reg.installing || reg.waiting || reg.active;
+        if (sw) await entro(attivato(sw), 15000);
+        if (reg.active) await entro(chiediAggiornamento(reg.active), 15000); // scarica di nuovo tutti i file
+      }
+      scrivi(K.aggiornamento, { prima: versione });
+      location.reload();
+    } catch (e) {
+      aggiornando = false;
+      toast('Aggiornamento non riuscito. Controlla la connessione.');
+      if (vista === 'impostazioni') mantieniScroll(renderImpostazioni);
+    }
+  }
+
   // ---------- Eventi ----------
   const AZIONI = {
     // Allenamento
@@ -1298,6 +1359,7 @@
     'apri-storico': () => vai('storico'),
     'durata': (t) => { impostaDurata(Number(t.dataset.v)); mantieniScroll(renderImpostazioni); },
     'tema': (t) => { tema = t.dataset.v; scrivi(K.tema, tema); applicaTema(); mantieniScroll(renderImpostazioni); },
+    'aggiorna': () => aggiornaApp(),
     'csv': () => copiaCsv(),
     'json': () => scaricaJson(),
     'importa': () => $('#file-import').click(),
@@ -1429,7 +1491,11 @@
   });
   $('#schede-nav').addEventListener('scroll', aggiornaFade, { passive: true });
   window.addEventListener('resize', aggiornaFade);
-  $('#btn-impostazioni').addEventListener('click', () => vai('impostazioni'));
+  $('#btn-impostazioni').addEventListener('click', () => {
+    vai('impostazioni');
+    // Alla primissima apertura la cache nasce dopo l'avvio: si rilegge la versione per mostrarla.
+    versioneApp().then((v) => { if (v !== versione) { versione = v; if (vista === 'impostazioni') mantieniScroll(renderImpostazioni); } });
+  });
   $('#btn-indietro').addEventListener('click', indietro);
   // Swipe indietro di iOS o tasto indietro: si sale di un livello invece di uscire dall'app.
   window.addEventListener('popstate', (e) => {
@@ -1497,8 +1563,15 @@
     }
     if (!tutte().some((s) => s.id === tab)) tab = schede[0].id;
     try { history.replaceState({ d: 0 }, ''); } catch (e) { /* cronologia non disponibile */ }
+    versione = await versioneApp();
     render();
     mostraTimer();
+    // Dopo "Aggiorna l'app" la pagina si e' ricaricata: dice come e' andata.
+    const ag = leggi(K.aggiornamento, null);
+    if (ag) {
+      try { localStorage.removeItem(K.aggiornamento); } catch (e) { /* si riprova al prossimo avvio */ }
+      toast(versione !== null && ag.prima !== versione ? 'Aggiornata alla versione ' + versione + '.' : 'Hai già l\'ultima versione.');
+    }
   }
   avvio();
 

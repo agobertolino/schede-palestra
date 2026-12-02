@@ -1,15 +1,36 @@
 // Service worker: cache-first (stale-while-revalidate).
 // Risponde subito dalla cache (funziona offline) e aggiorna la cache in background,
 // così le modifiche a schede.json o al codice arrivano alla riapertura successiva.
-const CACHE = 'schede-palestra-v12';
+const CACHE = 'schede-palestra-v13';
 const FILES = [
   './', 'index.html', 'app.js', 'style.css', 'schede.json', 'catalogo.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2',
   'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2'
 ];
 
+// Scarica tutti i file saltando la cache HTTP (GitHub Pages ne tiene una di 10 minuti):
+// serve sia all'installazione sia al tasto "Aggiorna l'app".
+async function scarica(cache) {
+  await Promise.all(FILES.map(async (f) => {
+    const res = await fetch(new Request(f, { cache: 'reload' }));
+    if (!res.ok) throw new Error(f + ' ' + res.status);
+    await cache.put(f, res);
+  }));
+}
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(scarica).then(() => self.skipWaiting()));
+});
+
+// Il tasto "Aggiorna l'app" chiede di rifare il download subito e aspetta la risposta.
+self.addEventListener('message', (e) => {
+  if (!e.data || e.data.tipo !== 'aggiorna') return;
+  const porta = e.ports && e.ports[0];
+  e.waitUntil(
+    caches.open(CACHE).then(scarica)
+      .then(() => { if (porta) porta.postMessage({ ok: true }); })
+      .catch(() => { if (porta) porta.postMessage({ ok: false }); })
+  );
 });
 
 self.addEventListener('activate', (e) => {

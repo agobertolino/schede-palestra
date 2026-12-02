@@ -222,6 +222,7 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 .riga-testo small { display: block; font-size: var(--t-s); color: var(--sub); line-height: 1.3; }
 .riga-nav > .ico { color: var(--sub); }
 .riga-nav:active { background: var(--sup2); }
+.riga-nav:disabled { opacity: 0.5; }
 
 .segmentato { display: flex; gap: 4px; padding: 4px; border-radius: var(--r-m); background: var(--sup2); }
 .segmentato button { flex: 1; min-width: 0; min-height: 44px; padding: 0 6px; border: 0; border-radius: 9px; background: none; font-weight: 600; font-size: var(--t-s); transition: background-color 120ms ease-out; }

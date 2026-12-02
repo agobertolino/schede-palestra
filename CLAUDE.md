@@ -6,6 +6,7 @@ PWA vanilla JS (nessun build) per segnare gli allenamenti. File: `index.html`, `
 - Testi dell'interfaccia e nomi di funzioni/variabili in italiano; nomi degli esercizi in inglese (i vecchi nomi restano negli `alias`).
 - Dati in localStorage con chiavi `sp.*` (vedi `K` in `app.js`). Non cambiare la struttura dei dati senza migrazione.
 - Ad ogni rilascio incrementare `CACHE` in `sw.js` (service worker cache-first). Ogni file nuovo va aggiunto a `FILES`, altrimenti offline manca.
+- Il tasto "Aggiorna l'app" (Impostazioni) rifa il download dei `FILES` con `cache: 'reload'` e ricarica: un file nuovo va in `FILES` anche per questo. La versione mostrata e' il numero in `CACHE`.
 - In `app.js` i pulsanti dentro `main` portano `data-az="nome"` e l'azione sta nella tabella `AZIONI`.
 - `main` e' il sito pubblicato: si lavora su un branch e si fa merge su `main` solo quando l'utente chiede di pubblicare.
 
