@@ -1,0 +1,118 @@
+# Dati di Schede palestra
+
+Questo repository contiene i dati dell'app Schede palestra. L'app sul telefono e Cowork leggono e scrivono gli stessi file: qui sotto trovi il formato e le regole per non pestarsi i piedi.
+
+Il file `LEGGIMI.md` di questo repository è una copia di questo testo, scritta dall'app. Non modificarlo: si aggiorna da solo.
+
+## File
+
+| File | Chi lo scrive | Contenuto |
+| --- | --- | --- |
+| `schede.json` | telefono e Cowork | le schede di allenamento |
+| `programma.json` | Cowork | cosa fare nei prossimi giorni |
+| `sedute/AAAA-MM.json` | telefono, e Cowork per correggere | le sedute svolte, un file per mese |
+| `LEGGIMI.md` | l'app | questo testo |
+
+Si lavora sul branch predefinito. Un commit per modifica, con un messaggio breve.
+
+## schede.json
+
+```json
+{
+  "schede": [
+    {
+      "id": "upper",
+      "nome": "Upper",
+      "nota": "",
+      "esercizi": [
+        {
+          "nome": "Incline Dumbbell Press",
+          "serie": 4,
+          "reps": "2x7-9 + 1x10-12",
+          "nota": "",
+          "ultimo": [28, 28, 28, 22],
+          "ultimoReps": [9, 8, 7, 11],
+          "alias": ["Panca inclinata con manubri"]
+        }
+      ]
+    }
+  ]
+}
+```
+
+- Da 1 a 7 schede. `id` è unico e non cambia mai (lo storico e il programma lo usano). Una scheda nuova prende un `id` nuovo, in minuscolo e senza spazi.
+- `nome` della scheda: al massimo 24 caratteri.
+- Esercizi: nomi in inglese. Se rinomini un esercizio, metti il vecchio nome in `alias`: così lo storico resta collegato.
+- `serie` è un numero da 1 a 12. `reps` è testo: `"8-12"`, `"2x7-9 + 1x10-12"`, oppure secondi con le virgolette, `"30\""`, per le tenute a tempo.
+- `ultimo` (kg) e `ultimoReps` sono gli ultimi carichi noti, serie per serie, usati finché non c'è una seduta nello storico. Si possono omettere.
+- Il telefono applica le schede nuove quando non è in corso un allenamento. Se stai preparando una modifica grossa, falla in un commit solo.
+- Se modifichi `schede.json` mentre il telefono ha modifiche non inviate, vince il repository.
+
+## programma.json
+
+```json
+{
+  "giorni": [
+    {
+      "data": "2026-12-03",
+      "scheda": "upper",
+      "nota": "Settimana di scarico: tieni 2 reps in riserva.",
+      "carichi": {
+        "Incline Dumbbell Press": [
+          { "kg": 26, "reps": 9 },
+          { "kg": 26, "reps": 9 },
+          { "kg": 26, "reps": 8 },
+          { "kg": 20, "reps": 12 }
+        ]
+      }
+    }
+  ]
+}
+```
+
+- `data` è il giorno, `AAAA-MM-GG`, nel fuso del telefono. `scheda` è l'`id` di una scheda (va bene anche il nome).
+- `nota` è facoltativa: una riga che l'app mostra in alto quel giorno.
+- `carichi` è facoltativo. Chiave = nome dell'esercizio (o un suo alias). Ogni voce è una serie, nell'ordine: l'app le inserisce già compilate e il numero di serie di quel giorno segue la lista. Gli esercizi senza voce restano com'è.
+- Quel giorno l'app apre da sola la scheda indicata, se non ti sei ancora allenato.
+- Tieni solo i giorni futuri e quelli recenti: il file va riscritto per intero.
+
+## sedute/AAAA-MM.json
+
+```json
+{
+  "sedute": [
+    {
+      "id": "m4k2x9ab1",
+      "data": "2026-12-01T17:32:10.000Z",
+      "aggiornata": "2026-12-01T18:41:55.000Z",
+      "scheda": "upper",
+      "nomeScheda": "Upper",
+      "esercizi": [
+        {
+          "nome": "Pull-ups",
+          "serie": [
+            { "n": 1, "kg": null, "reps": 8 },
+            { "n": 2, "kg": null, "reps": 6 }
+          ]
+        }
+      ]
+    }
+  ],
+  "eliminate": []
+}
+```
+
+- Un file per mese, scelto con i primi 7 caratteri di `data` (UTC). Le date sono ISO 8601 in UTC.
+- `id`: lettere, cifre, `-` e `_`, unico. Per una seduta scritta da Cowork va bene qualcosa come `cw-20261201-upper`.
+- `aggiornata` è l'ultima modifica. **Se correggi una seduta, aggiorna `aggiornata` all'ora attuale**, altrimenti la versione del telefono, più recente, la sovrascrive.
+- `kg` e `reps` sono numeri oppure `null`. `n` parte da 1.
+- Per cancellare una seduta: toglila da `sedute` e aggiungi il suo `id` a `eliminate` nello stesso file. Senza questo passaggio il telefono la rimanda su.
+- Una seduta con campi mancanti o sbagliati blocca la sincronizzazione di quel mese (l'app dice quale file): non viene mai cancellata, ma va corretta.
+
+## Regole per Cowork
+
+1. Leggi il file, cambia solo quello che serve, riscrivilo intero e valido (JSON, non commenti).
+2. Non cambiare mai un `id` di scheda o di seduta.
+3. Per capire come procede l'allenamento leggi gli ultimi due o tre file in `sedute/`.
+4. Per preparare i prossimi giorni scrivi `programma.json` basandoti sullo storico: `kg` e `reps` delle ultime sedute, il range di reps della scheda e la doppia progressione (quando in tutte le serie col carico più alto raggiungi il massimo del range, alza il carico e riparti dal minimo).
+5. Il telefono sincronizza all'apertura, quando torna in primo piano e dopo ogni salvataggio. Una tua modifica arriva al telefono alla prossima apertura dell'app.

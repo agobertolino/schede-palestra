@@ -4,7 +4,8 @@
   const K = {
     sessioni: 'sp.sessioni', bozza: 'sp.bozza', durata: 'sp.durata',
     timer: 'sp.timer', tab: 'sp.tab', schede: 'sp.schede', ridotto: 'sp.ridotto', catalogo: 'sp.catalogo',
-    schedeUtente: 'sp.schedeUtente', tema: 'sp.tema', suono: 'sp.suono', aggiornamento: 'sp.aggiornamento'
+    schedeUtente: 'sp.schedeUtente', tema: 'sp.tema', suono: 'sp.suono', aggiornamento: 'sp.aggiornamento',
+    sync: 'sp.sync', programma: 'sp.programma', eliminate: 'sp.eliminate'
   };
   function leggi(k, def) {
     try {
@@ -89,6 +90,16 @@
   let suono = leggi(K.suono, true) !== false;
   let tema = leggi(K.tema, 'scuro');
   if (!['scuro', 'chiaro', 'auto'].includes(tema)) tema = 'scuro';
+  // Collegamento al repository privato dei dati (vedi "Sincronizzazione"). Null = non collegato.
+  let coll = leggi(K.sync, null);
+  if (!coll || typeof coll.repo !== 'string' || typeof coll.token !== 'string' || !coll.token) coll = null;
+  else { coll.mesi = coll.mesi && typeof coll.mesi === 'object' ? coll.mesi : {}; coll.schede = coll.schede || {}; }
+  // Giorni preparati da Cowork: [{ data: 'AAAA-MM-GG', scheda, nota?, carichi? }]. Copia dell'ultimo programma letto.
+  let programma = leggi(K.programma, { giorni: [] }).giorni;
+  if (!Array.isArray(programma)) programma = [];
+  // Sedute eliminate: id -> mese ('AAAA-MM'). Servono a non far risorgere una seduta dal repository.
+  let eliminate = leggi(K.eliminate, {});
+  if (!eliminate || typeof eliminate !== 'object' || Array.isArray(eliminate)) eliminate = {};
 
   // Stato della sola interfaccia (non si salva): cosa e' aperto e quali conferme sono in sospeso.
   const aperto = {};          // per scheda: chiave dell'esercizio aperto ('' = tutti chiusi, assente = il primo da fare)
@@ -102,6 +113,10 @@
   let importAttesa = null;    // backup letto, in attesa di conferma
   let dettaglioId = null;
   let confermaSeduta = false; // conferma "Elimina seduta"
+  let confermaScollega = false; // conferma "Scollega"
+  let bozzaColl = { repo: '', token: '' }; // campi del collegamento mentre li scrivi (il token resta solo in memoria)
+  let erroreColl = '';        // messaggio sotto i campi del collegamento
+  let collegando = false;
   let filtroStorico = '';
 
   // Tema: scuro (predefinito), chiaro o automatico (segue il telefono). Il primo disegno lo imposta index.html.
@@ -155,6 +170,48 @@
     return b && b.giorno === oggi() ? b.sedutaId : null;
   };
 
+  // Una seduta e' "in corso" appena oggi c'e' una serie segnata o una modifica agli esercizi: da li' in poi
+  // le schede non vanno cambiate sotto i piedi (le chiavi della bozza dipendono da posizione e nome).
+  function allenamentoInCorso() {
+    return Object.values(bozza).some((b) => b && b.giorno === oggi() && (b.sedutaId ||
+      (b.aggiunti || []).length || (b.rimossi || []).length ||
+      Object.values(b.esercizi || {}).some((righe) => Array.isArray(righe) && righe.some((r) => r.fatta || r.toccata))));
+  }
+
+  // ---------- Programma (preparato da Cowork) ----------
+  const schedaDelGiorno = (g) => tutte().find((s) => s.id === g.scheda) || tutte().find((s) => norm(s.nome) === norm(g.scheda)) || null;
+  // Il giorno di oggi del programma, se riguarda questa scheda.
+  function giornoDi(scheda) {
+    const g = programma.find((x) => x.data === oggi());
+    return g && schedaDelGiorno(g) === scheda ? g : null;
+  }
+  // Serie preparate per un esercizio oggi: [{ kg, reps }] oppure null.
+  function righeProgramma(scheda, ex) {
+    const g = giornoDi(scheda);
+    if (!g || !g.carichi || typeof g.carichi !== 'object') return null;
+    const k = Object.keys(g.carichi).find((n) => stessoEsercizio({ nome: n }, ex));
+    const a = k ? g.carichi[k] : null;
+    return Array.isArray(a) && a.length ? a.filter((r) => r && typeof r === 'object').slice(0, 12) : null;
+  }
+  function pianoGiorno(scheda, ex, j) {
+    const r = (righeProgramma(scheda, ex) || [])[j];
+    return r && (num(r.kg) !== null || num(r.reps) !== null) ? { kg: num(r.kg), reps: num(r.reps) } : null;
+  }
+  const nRighe = (scheda, ex) => { const r = righeProgramma(scheda, ex); return r && r.length ? r.length : nSerie(ex); };
+  // La prima volta che oggi arriva un programma, si apre la scheda giusta (se non ti sei gia' allenato altrove).
+  function scegliSchedaDelGiorno() {
+    if (!coll || coll.giornoVisto === oggi()) return false;
+    const g = programma.find((x) => x.data === oggi());
+    const s = g && schedaDelGiorno(g);
+    if (!s) return false;
+    coll.giornoVisto = oggi();
+    scriviColl();
+    if (allenamentoInCorso() || tab === s.id) return false;
+    tab = s.id;
+    scrivi(K.tab, tab);
+    return true;
+  }
+
   // ---------- Schede ----------
   const MAX_SCHEDE = 7;
   function validaSchede(d) {
@@ -164,7 +221,10 @@
     });
   }
   const copia = (x) => JSON.parse(JSON.stringify(x));
-  function salvaSchede() { scrivi(K.schedeUtente, schede); }
+  function salvaSchede() {
+    scrivi(K.schedeUtente, schede);
+    if (coll) { coll.schedeSporche = true; coll.schedeVer = (coll.schedeVer || 0) + 1; scriviColl(); pianificaSync(); }
+  }
 
   // Applica una modifica alla scheda (aggiungi/togli/sposta/rinomina esercizi) tenendo allineati
   // i dati già inseriti oggi: le chiavi della bozza dipendono dalla posizione e dal nome.
@@ -340,7 +400,7 @@
   function valore(scheda, ex, key, j) {
     const b = bozzaDi(scheda.id).esercizi[key];
     if (b && b[j]) return { kg: b[j].kg ?? '', reps: b[j].reps ?? '', fatta: !!b[j].fatta, toccata: !!b[j].toccata };
-    const p = precedenteSerie(scheda, ex, j);
+    const p = pianoGiorno(scheda, ex, j) || precedenteSerie(scheda, ex, j); // prima il programma, poi l'ultima volta
     return { kg: p ? fmtNum(num(p.kg)) : '', reps: p ? fmtNum(num(p.reps)) : '', fatta: false, toccata: false };
   }
 
@@ -407,7 +467,7 @@
     const b = bozzaDi(s.id);
     const r = b.esercizi[key];
     if (Array.isArray(r) && r.length) return r;
-    const nuove = Array.from({ length: nSerie(ex) }, (_, j) => {
+    const nuove = Array.from({ length: nRighe(s, ex) }, (_, j) => {
       const v = valore(s, ex, key, j);
       return { kg: v.kg, reps: v.reps, fatta: false, toccata: false };
     });
@@ -449,7 +509,7 @@
     const ora = new Date().toISOString();
     const idx = b.sedutaId ? sessioni.findIndex((x) => x.id === b.sedutaId) : -1;
     if (!esercizi.length) {
-      if (idx >= 0) sessioni.splice(idx, 1);
+      if (idx >= 0) { segnaEliminata(sessioni[idx]); sessioni.splice(idx, 1); }
       b.sedutaId = null;
     } else if (idx >= 0) {
       sessioni[idx].esercizi = esercizi;
@@ -463,6 +523,7 @@
       b.sedutaId = seduta.id;
     }
     if (!(scrivi(K.sessioni, sessioni) && scrivi(K.bozza, bozza))) toast('Salvataggio non riuscito');
+    pianificaSync();
   }
 
   // Numeri di una seduta salvata: esercizi, serie, minuti e kg sollevati (peso × reps).
@@ -510,7 +571,7 @@
     } catch (e) { profondita = t; }
   }
   function azzeraConferme() {
-    confermaTogli = null; confermaEd = -1; confermaElimina = false; confermaReset = false; confermaSeduta = false; importAttesa = null;
+    confermaTogli = null; confermaEd = -1; confermaElimina = false; confermaReset = false; confermaSeduta = false; importAttesa = null; confermaScollega = false;
   }
   function vai(v) {
     azzeraConferme();
@@ -581,13 +642,18 @@
     }
     const striscia = lista.map((v) => '<span class="gr" style="flex:' + v.righe.length + '">' +
       v.righe.map((r) => '<i' + (r.fatta ? ' class="piena"' : '') + '></i>').join('') + '</span>').join('');
+    const g = giornoDi(s);
+    const prog = g ? '<p class="riep-prog"><b>In programma oggi</b>' + (g.nota ? esc(String(g.nota)) : '') + '</p>' : '';
     return '<section class="riepilogo" aria-label="Avanzamento della seduta"><div class="riep-riga">' +
       '<p class="riep-num">' + fatte + '<span>/' + tot + '</span><small>serie fatte</small></p>' +
-      '<p class="riep-info"><strong>' + esc(riga1) + '</strong>' + esc(riga2) + '</p></div>' +
+      '<p class="riep-info"><strong>' + esc(riga1) + '</strong>' + esc(riga2) + '</p></div>' + prog +
       '<div class="striscia" aria-hidden="true">' + striscia + '</div></section>';
   }
 
   function htmlConsiglio(s, v) {
+    if (righeProgramma(s, v.ex)) {
+      return '<div class="consiglio"><p><b>Preparato per oggi</b>Carichi e reps già inseriti dal programma.</p></div>';
+    }
     const sug = suggerimento(s, v.ex);
     if (!sug) return '';
     const daFare = v.righe.map((r, j) => ({ r, j })).filter((x) => !x.r.fatta);
@@ -927,6 +993,18 @@
       ? htmlConferma('Ripristinare le schede originali? Le modifiche che hai fatto alle schede vanno perse. Lo storico resta.', 'reset-annulla', 'reset-ok', 'Ripristina')
       : '<p class="rientro"><button type="button" class="btn-testo" data-az="reset">Ripristina le schede originali</button></p>';
 
+    if (coll) {
+      const prossimi = programma.filter((g) => g.data >= oggi()).slice(0, 7);
+      h += '<h2 class="sez">Programma</h2>';
+      h += prossimi.length
+        ? '<ul class="lista">' + prossimi.map((g) => {
+          const s = schedaDelGiorno(g);
+          return '<li class="riga-fissa"><span class="riga-testo"><strong>' + esc(etichettaGiorno(g.data)) + '</strong><small>' +
+            esc((s ? s.nome : g.scheda + ' (scheda non trovata)') + (g.nota ? ' · ' + g.nota : '')) + '</small></span></li>';
+        }).join('') + '</ul>'
+        : '<p class="aiuto">Nessun giorno preparato. Lo prepara Cowork.</p>';
+    }
+
     h += '<h2 class="sez">Storico</h2><ul class="lista">' +
       rigaNav('apri-storico', '', 'Sedute salvate', sessioni.length
         ? plurale(sessioni.length, 'seduta', 'sedute') + ', ultima il ' + fmtDataBreve(ultima.data)
@@ -952,13 +1030,42 @@
         rigaNav('json', '', 'Scarica un backup', 'Un file con tutte le sedute', '', true) +
         rigaNav('importa', '', 'Ripristina da un backup', 'Sostituisce lo storico attuale', '', true) + '</ul>';
     }
-    h += '<p class="aiuto">Tutto resta salvato solo su questo telefono. Scarica un backup ogni tanto.</p>';
+    h += '<p class="aiuto">' + (coll ? 'Le sedute sono anche nel repository collegato.' : 'Tutto resta salvato solo su questo telefono.') + ' Scarica un backup ogni tanto.</p>';
+
+    h += '<h2 class="sez" id="sez-sync">Sincronizzazione</h2>';
+    if (!coll) {
+      h += '<p class="aiuto">Collega un repository GitHub privato: Cowork può leggere lo storico, cambiare le schede e preparare i prossimi giorni. Il token resta solo su questo telefono.</p>' +
+        '<div class="campo"><label for="sync-repo">Repository dei dati<small>utente/nome</small></label>' +
+        '<input id="sync-repo" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="mario/schede-palestra-dati" value="' + esc(bozzaColl.repo) + '"></div>' +
+        '<div class="campo"><label for="sync-token">Token di accesso</label>' +
+        '<input id="sync-token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"' + (erroreColl ? ' aria-describedby="sync-errore"' : '') + '>' +
+        (erroreColl ? '<p class="errore-campo" id="sync-errore" role="alert">' + esc(erroreColl) + '</p>' : '') +
+        '<p class="aiuto">Su GitHub: token fine-grained, solo per quel repository, con il permesso Contents in lettura e scrittura.</p></div>' +
+        '<button type="button" class="btn btn-pri piena" data-az="collega"' + (collegando ? ' disabled aria-busy="true"' : '') + '>' + (collegando ? 'Collego…' : 'Collega') + '</button>';
+    } else {
+      const incorso = stato.fase === 'corso';
+      h += '<ul class="lista">' + rigaNav('sync-ora', '', incorso ? 'Sincronizzo…' : 'Sincronizza ora', testoStato(), '', true, incorso) + '</ul>' +
+        '<p class="aiuto">Repository: ' + esc(coll.repo) + '</p>';
+      h += confermaScollega
+        ? htmlConferma('Scollegare ' + coll.repo + '? Il token viene tolto da questo telefono. Storico e schede restano qui e nel repository.', 'scollega-annulla', 'scollega-ok', 'Scollega')
+        : '<p class="rientro"><button type="button" class="btn-testo" data-az="scollega">Scollega</button></p>';
+    }
 
     h += '<h2 class="sez">App</h2><ul class="lista">' +
       rigaNav('aggiorna', '', aggiornando ? 'Controllo in corso…' : 'Aggiorna l\'app',
         aggiornando ? 'Sto scaricando i file nuovi.'
           : (versione !== null ? 'Versione ' + versione + '. ' : '') + 'Scarica l\'ultima e riapre l\'app.', '', true, aggiornando) + '</ul>';
     main.innerHTML = h;
+    const campoToken = $('#sync-token');
+    if (campoToken) campoToken.value = bozzaColl.token; // a parte, cosi' il token non finisce nel testo della pagina
+  }
+  // "Oggi, giovedì 3 dicembre" / "Domani, ..." / "Venerdì 4 dicembre"
+  function etichettaGiorno(data) {
+    const base = new Date(data + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+    const dom = new Date();
+    dom.setDate(dom.getDate() + 1);
+    const domani = dom.getFullYear() + '-' + pad(dom.getMonth() + 1) + '-' + pad(dom.getDate());
+    return data === oggi() ? 'Oggi, ' + base : data === domani ? 'Domani, ' + base : maiuscola(base);
   }
 
   // ---------- Vista: editor della scheda ----------
@@ -1060,11 +1167,13 @@
   function eliminaSeduta(id) {
     const i = sessioni.findIndex((x) => x.id === id);
     if (i < 0) return;
+    segnaEliminata(sessioni[i]);
     sessioni.splice(i, 1);
     // Se era la seduta di oggi, si azzera anche la bozza: altrimenti rinascerebbe alla prossima serie.
     Object.keys(bozza).forEach((k) => { if (bozza[k] && bozza[k].sedutaId === id) delete bozza[k]; });
     scrivi(K.sessioni, sessioni);
     scrivi(K.bozza, bozza);
+    pianificaSync();
     vai('storico');
     toast('Seduta eliminata');
   }
@@ -1261,6 +1370,11 @@
     const vecchie = sessioni;
     sessioni = importAttesa.lista;
     if (!scrivi(K.sessioni, sessioni)) { sessioni = vecchie; return; }
+    // Le sedute che il backup non ha vanno tolte anche dal repository; quelle che ha tornano valide.
+    sessioni.forEach((x) => { delete eliminate[x.id]; });
+    vecchie.filter((x) => !sessioni.some((y) => y.id === x.id)).forEach(segnaEliminata);
+    scrivi(K.eliminate, eliminate);
+    pianificaSync();
     if (importAttesa.durata) impostaDurata(importAttesa.durata);
     importAttesa = null;
     mantieniScroll(renderImpostazioni);
@@ -1299,6 +1413,7 @@
     aggiornando = true;
     if (vista === 'impostazioni') mantieniScroll(renderImpostazioni);
     try {
+      if (coll) await entro(sincronizza({ manuale: true }), 15000).catch(() => false); // prima i dati, poi il codice
       const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
       if (reg) {
         let trovato = false;
@@ -1320,6 +1435,409 @@
       toast('Aggiornamento non riuscito. Controlla la connessione.');
       if (vista === 'impostazioni') mantieniScroll(renderImpostazioni);
     }
+  }
+
+  // ---------- Sincronizzazione con il repository privato ----------
+  // I dati stanno in un repository GitHub privato: schede.json, programma.json, sedute/AAAA-MM.json, LEGGIMI.md.
+  // L'app usa la Contents API col token dell'utente; Cowork usa il suo connettore GitHub sugli stessi file.
+  // Senza collegamento niente cambia: l'app resta tutta sul telefono.
+  const API = 'https://api.github.com/repos/';
+  const RE_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+  const RE_MESE = /^\d{4}-\d{2}$/;
+  const RE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+  const RE_DATA = /^\d{4}-\d{2}-\d{2}$/;
+  class ErroreSync extends Error { constructor(tipo, msg) { super(msg || tipo); this.tipo = tipo; } }
+  let stato = { fase: coll ? 'mai' : 'spento', msg: '' }; // spento | mai | corso | ok | rete | token | repo | permesso | limite | dati | errore
+  let inSync = false;
+  let daRifare = false;
+  let timerSync = null;
+  let ultimoTentativo = 0;
+  let schedeInAttesa = false;
+
+  function scriviColl() { if (coll) scrivi(K.sync, coll); }
+  function segnaEliminata(x) {
+    if (!x || !RE_ID.test(String(x.id))) return;
+    eliminate[x.id] = String(x.data).slice(0, 7);
+    scrivi(K.eliminate, eliminate);
+  }
+  const eliminata = (id) => Object.prototype.hasOwnProperty.call(eliminate, id);
+
+  // Impronta (cyrb53) di un testo: serve a capire se due contenuti sono uguali senza tenerne una copia.
+  function impronta(testo) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < testo.length; i++) {
+      const c = testo.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 2654435761);
+      h2 = Math.imul(h2 ^ c, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+  // JSON con le chiavi in ordine: stesso contenuto, stessa stringa, comunque l'abbia scritto chi l'ha scritto.
+  function canonico(x) {
+    if (Array.isArray(x)) return '[' + x.map(canonico).join(',') + ']';
+    if (x && typeof x === 'object') {
+      return '{' + Object.keys(x).sort().filter((k) => x[k] !== undefined).map((k) => JSON.stringify(k) + ':' + canonico(x[k])).join(',') + '}';
+    }
+    return JSON.stringify(x === undefined ? null : x);
+  }
+  const improntaDi = (x) => impronta(canonico(x));
+  const testoJson = (x) => JSON.stringify(x, null, 2) + '\n';
+  function inBase64(testo) {
+    const b = new TextEncoder().encode(testo);
+    let s = '';
+    for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    return btoa(s);
+  }
+  function daBase64(b64) {
+    const s = atob(String(b64).replace(/\s/g, ''));
+    return new TextDecoder().decode(Uint8Array.from(s, (c) => c.charCodeAt(0)));
+  }
+
+  // Una chiamata alla API. Gli errori diventano ErroreSync con testi fissi: nessun testo di GitHub finisce a schermo.
+  async function gh(cred, percorso, opz) {
+    if (!cred) throw new ErroreSync('annullato');
+    const o = opz || {};
+    let r;
+    try {
+      r = await fetch(API + cred.repo + percorso, {
+        method: o.metodo || 'GET', cache: 'no-store',
+        headers: Object.assign({ Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + cred.token },
+          o.corpo ? { 'Content-Type': 'application/json' } : {}),
+        body: o.corpo ? JSON.stringify(o.corpo) : undefined
+      });
+    } catch (e) { throw new ErroreSync('rete'); }
+    let dati = null;
+    try { dati = await r.json(); } catch (e) { /* risposta senza corpo */ }
+    if (r.ok) return dati;
+    const msg = dati && dati.message ? String(dati.message) : '';
+    if (r.status === 401) throw new ErroreSync('token');
+    if (r.status === 409 || (r.status === 422 && /sha/i.test(msg))) throw new ErroreSync('conflitto');
+    if (r.status === 404) throw new ErroreSync('404');
+    if (r.status === 429 || (r.status === 403 && /rate limit|abuse/i.test(msg))) throw new ErroreSync('limite');
+    if (r.status === 403) throw new ErroreSync('permesso');
+    throw new ErroreSync('errore', 'GitHub ha risposto ' + r.status);
+  }
+  // File di una cartella con il loro sha. Cartella assente o repository vuoto: elenco vuoto.
+  async function elenca(percorso) {
+    try {
+      const d = await gh(coll, '/contents' + percorso);
+      return Array.isArray(d) ? d.filter((f) => f && f.type === 'file') : [];
+    } catch (e) { if (e.tipo === '404') return []; throw e; }
+  }
+  async function leggiFile(percorso) {
+    try {
+      const d = await gh(coll, '/contents/' + percorso);
+      if (!d || Array.isArray(d) || d.encoding !== 'base64') throw new ErroreSync('dati', percorso + ' è troppo grande o non è un file.');
+      return { sha: d.sha, testo: daBase64(d.content) };
+    } catch (e) { if (e.tipo === '404') return null; throw e; }
+  }
+  async function scriviFile(percorso, testo, sha, messaggio) {
+    const d = await gh(coll, '/contents/' + percorso, { metodo: 'PUT', corpo: Object.assign({ message: messaggio, content: inBase64(testo) }, sha ? { sha } : {}) });
+    return d && d.content ? d.content.sha : null;
+  }
+  // Se un file e' cambiato mentre lo scrivevi (conflitto) si rilegge lo sha attuale e si rifa il passo, una volta sola.
+  async function conRiprova(percorso, shaIniziale, fn) {
+    let sha = shaIniziale;
+    for (let t = 0; ; t++) {
+      try { return await fn(sha); } catch (e) {
+        if (e.tipo !== 'conflitto' || t) throw e;
+        const f = await leggiFile(percorso);
+        sha = f ? f.sha : null;
+      }
+    }
+  }
+
+  // --- Sedute: un file per mese, unione per id ---
+  const meseDi = (x) => String(x.data).slice(0, 7);
+  const ordineSedute = (a, b) => String(a.data).localeCompare(String(b.data)) || String(a.id).localeCompare(String(b.id));
+  function contenutoMese(mese) {
+    return {
+      sedute: sessioni.filter((x) => meseDi(x) === mese).sort(ordineSedute),
+      eliminate: Object.keys(eliminate).filter((id) => eliminate[id] === mese).sort()
+    };
+  }
+  // Mette nel locale quello che c'e' nel file del repository. Ritorna true se le sedute locali sono cambiate.
+  function unisciMese(mese, remoto) {
+    let cambiato = false;
+    (Array.isArray(remoto.eliminate) ? remoto.eliminate : []).forEach((id) => {
+      if (typeof id === 'string' && RE_ID.test(id) && !eliminata(id)) { eliminate[id] = mese; }
+    });
+    const prima = sessioni.length;
+    sessioni = sessioni.filter((x) => !eliminata(x.id));
+    if (sessioni.length !== prima) cambiato = true;
+    (Array.isArray(remoto.sedute) ? remoto.sedute : []).forEach((r) => {
+      if (!sedutaValida(r) || !RE_ID.test(r.id) || eliminata(r.id)) return;
+      const i = sessioni.findIndex((x) => x.id === r.id);
+      if (i < 0) { sessioni.push(r); cambiato = true; }
+      else if (String(r.aggiornata || r.data) > String(sessioni[i].aggiornata || sessioni[i].data)) { sessioni[i] = r; cambiato = true; }
+    });
+    return cambiato;
+  }
+  async function passoMese(mese, shaRemoto, problemi) {
+    const percorso = 'sedute/' + mese + '.json';
+    const nota = coll.mesi[mese] || {};
+    let cambiato = false;
+    let sha = shaRemoto;
+    let improntaRemoto = nota.impronta || null;
+    if (shaRemoto && shaRemoto !== nota.sha) {
+      const f = await leggiFile(percorso);
+      if (f) {
+        let d = null;
+        try { d = JSON.parse(f.testo); } catch (e) { d = null; }
+        if (!d || typeof d !== 'object' || Array.isArray(d)) { problemi.push(percorso + ' non è un JSON valido.'); return false; }
+        const invalide = (Array.isArray(d.sedute) ? d.sedute : []).filter((r) => !sedutaValida(r) || !RE_ID.test(String(r.id)));
+        cambiato = unisciMese(mese, d);
+        sha = f.sha;
+        if (invalide.length) { problemi.push(percorso + ' ha ' + plurale(invalide.length, 'seduta non valida', 'sedute non valide') + '.'); return cambiato; }
+        const validi = (Array.isArray(d.sedute) ? d.sedute : []).slice().sort(ordineSedute);
+        const tombe = (Array.isArray(d.eliminate) ? d.eliminate : []).filter((id) => typeof id === 'string' && RE_ID.test(id)).sort();
+        improntaRemoto = improntaDi({ sedute: validi, eliminate: tombe });
+      } else { sha = null; improntaRemoto = null; }
+    }
+    const mio = contenutoMese(mese);
+    if (!mio.sedute.length && !mio.eliminate.length && !sha) return cambiato;
+    const mia = improntaDi(mio);
+    if (mia !== improntaRemoto) sha = await scriviFile(percorso, testoJson(mio), sha, 'Sedute ' + mese);
+    coll.mesi[mese] = { sha, impronta: mia };
+    return cambiato;
+  }
+  async function passoSedute(cartella) {
+    const remoti = {};
+    cartella.forEach((f) => { const m = /^(\d{4}-\d{2})\.json$/.exec(f.name); if (m) remoti[m[1]] = f.sha; });
+    const mesi = new Set(Object.keys(remoti));
+    sessioni.forEach((x) => mesi.add(meseDi(x)));
+    Object.values(eliminate).forEach((m) => mesi.add(m));
+    const problemi = [];
+    let cambiato = false;
+    for (const mese of [...mesi].filter((m) => RE_MESE.test(m)).sort()) {
+      const c = await conRiprova('sedute/' + mese + '.json', remoti[mese] || null, (sha) => passoMese(mese, sha, problemi));
+      cambiato = c || cambiato;
+    }
+    if (problemi.length) { const e = new ErroreSync('dati', problemi[0] + ' Non l\'ho toccato.'); e.cambiato = cambiato; throw e; }
+    return cambiato;
+  }
+
+  // --- Schede: il repository e' la fonte, l'ultima scrittura vince ---
+  function applicaSchede(nuove) {
+    schede = copia(nuove);
+    scrivi(K.schedeUtente, schede);
+    Object.keys(aperto).forEach((k) => delete aperto[k]);
+    if (!tutte().some((x) => x.id === tab)) { tab = schede[0].id; scrivi(K.tab, tab); }
+    if (modificaId && !schede.some((x) => x.id === modificaId)) modificaId = null;
+  }
+  async function passoSchede(shaRemoto, manuale) {
+    const mie = { schede };
+    const versione0 = coll.schedeVer || 0;
+    if (!shaRemoto) { // nel repository non ci sono ancora: si caricano quelle del telefono
+      const sha = await scriviFile('schede.json', testoJson(mie), null, 'Schede');
+      coll.schede = { sha, impronta: improntaDi(mie) };
+      if ((coll.schedeVer || 0) === versione0) coll.schedeSporche = false;
+      return false;
+    }
+    if (shaRemoto !== coll.schede.sha) {
+      const f = await leggiFile('schede.json');
+      if (!f) return false;
+      let nuove;
+      try {
+        const d = JSON.parse(f.testo);
+        validaSchede(d);
+        if (new Set(d.schede.map((x) => x.id)).size !== d.schede.length) throw new Error('id doppi');
+        nuove = d.schede.slice(0, MAX_SCHEDE);
+      } catch (e) { throw new ErroreSync('dati', 'schede.json nel repository non è valido.'); }
+      const uguali = canonico({ schede: nuove }) === canonico(mie);
+      if (!uguali) {
+        if (!manuale && (allenamentoInCorso() || vista === 'modifica')) { schedeInAttesa = true; return false; }
+        const perse = coll.schedeSporche && coll.schede.sha;
+        applicaSchede(nuove);
+        toast(perse ? 'Le schede sono cambiate nel repository: ho preso quelle.' : 'Schede aggiornate dal repository.');
+      }
+      coll.schede = { sha: f.sha, impronta: improntaDi({ schede: nuove }) };
+      coll.schedeSporche = false;
+      return !uguali;
+    }
+    if (coll.schedeSporche) {
+      const sha = await scriviFile('schede.json', testoJson(mie), shaRemoto, 'Schede aggiornate dal telefono');
+      coll.schede = { sha, impronta: improntaDi(mie) };
+      if ((coll.schedeVer || 0) === versione0) coll.schedeSporche = false;
+    }
+    return false;
+  }
+
+  // --- Programma: lo scrive Cowork, l'app lo legge soltanto ---
+  async function passoProgramma(shaRemoto) {
+    if (!shaRemoto) {
+      const c = programma.length > 0;
+      programma = [];
+      coll.programmaSha = null;
+      return c;
+    }
+    if (shaRemoto === coll.programmaSha) return false;
+    const f = await leggiFile('programma.json');
+    if (!f) return false;
+    let d;
+    try { d = JSON.parse(f.testo); } catch (e) { d = null; }
+    if (!d || !Array.isArray(d.giorni)) throw new ErroreSync('dati', 'programma.json nel repository non è valido.');
+    programma = d.giorni
+      .filter((g) => g && typeof g === 'object' && RE_DATA.test(String(g.data)) && typeof g.scheda === 'string' && g.scheda)
+      .sort((a, b) => a.data.localeCompare(b.data));
+    coll.programmaSha = f.sha;
+    return true;
+  }
+
+  // --- LEGGIMI.md: le istruzioni per Cowork, copiate da DATI.md ---
+  async function passoLeggimi(shaRemoto) {
+    let testo;
+    try {
+      const r = await fetch('DATI.md', { cache: 'no-cache' });
+      if (!r.ok) return false;
+      testo = await r.text();
+    } catch (e) { return false; }
+    const h = impronta(testo);
+    if (shaRemoto && coll.leggimi === h) return false;
+    await scriviFile('LEGGIMI.md', testo, shaRemoto, 'Istruzioni per Cowork');
+    coll.leggimi = h;
+    return false;
+  }
+
+  async function ciclo(manuale) {
+    const radice = await elenca('');
+    const cartella = await elenca('/sedute');
+    const sha = (nome) => (radice.find((f) => f.name === nome) || {}).sha || null;
+    const mod = { schede: false, programma: false, sedute: false };
+    try {
+      mod.schede = await conRiprova('schede.json', sha('schede.json'), (s) => passoSchede(s, manuale));
+      mod.programma = await conRiprova('programma.json', sha('programma.json'), passoProgramma);
+      try { mod.sedute = await passoSedute(cartella); } catch (e) { if (e.cambiato) mod.sedute = true; throw e; }
+      await conRiprova('LEGGIMI.md', sha('LEGGIMI.md'), passoLeggimi);
+    } catch (e) { if (e && typeof e === 'object') e.mod = mod; throw e; } // quel che e' arrivato prima dell'errore si mostra lo stesso
+    return mod;
+  }
+
+  function statoDaErrore(e) {
+    if (!(e instanceof ErroreSync)) { console.warn('Sincronizzazione', e); return { fase: 'errore', msg: '' }; }
+    const nota = ['rete', 'token', 'permesso', 'limite', 'dati'].includes(e.tipo) ? e.tipo : e.tipo === '404' ? 'repo' : 'errore';
+    return { fase: nota, msg: e.tipo === 'dati' ? e.message : '' };
+  }
+  function quando(iso) {
+    const g = dataCsv(iso).slice(0, 10) === oggi();
+    return (g ? 'alle ' : 'il ' + fmtDataBreve(iso) + ' alle ') + oraBreve(iso);
+  }
+  function testoStato() {
+    if (!coll) return '';
+    switch (stato.fase) {
+      case 'corso': return 'Sincronizzo…';
+      case 'ok': return 'Sincronizzato ' + quando(coll.ultimo) + '.' + (schedeInAttesa ? ' Ci sono schede nuove: le applico a fine allenamento.' : '');
+      case 'rete': return 'Non sincronizzato: sei offline. Riprovo appena torna la rete.';
+      case 'token': return 'Il token non è valido o è scaduto. Scollega e collega di nuovo con un token nuovo.';
+      case 'repo': return 'Non trovo il repository, oppure il token non ha più accesso.';
+      case 'permesso': return 'Il token non ha il permesso di scrivere in questo repository.';
+      case 'limite': return 'GitHub ha fermato le richieste per un po\'. Riprova tra qualche minuto.';
+      case 'dati': return stato.msg;
+      case 'mai': return coll.ultimo ? 'Ultima sincronizzazione ' + quando(coll.ultimo) + '.' : 'Ancora da sincronizzare.';
+      default: return 'Sincronizzazione non riuscita. Riprova tra poco.';
+    }
+  }
+
+  const digitando = () => { const a = document.activeElement; return !!(a && main.contains(a) && a.matches('input, textarea')); };
+  function aggiornaImpostazioni() { if (vista === 'impostazioni' && !digitando()) mantieniScroll(renderImpostazioni); }
+  // Dopo una sincronizzazione il telefono mostra le novita', ma mai mentre stai scrivendo in un campo.
+  function applicaNovita(mod) {
+    const cambioScheda = scegliSchedaDelGiorno();
+    if ((mod.schede || mod.programma || mod.sedute || cambioScheda) && !digitando()) mantieniScroll(render);
+    else aggiornaImpostazioni();
+  }
+
+  // Una sincronizzazione alla volta. Ritorna true se e' andata a buon fine.
+  async function sincronizza(opz) {
+    if (!coll) return false;
+    if (inSync) { daRifare = true; return false; }
+    inSync = true;
+    clearTimeout(timerSync);
+    timerSync = null;
+    ultimoTentativo = Date.now();
+    stato = { fase: 'corso', msg: '' };
+    schedeInAttesa = false;
+    aggiornaImpostazioni();
+    let mod = null;
+    try {
+      mod = await ciclo(!!(opz && opz.manuale));
+      if (coll) coll.ultimo = new Date().toISOString();
+      stato = { fase: 'ok', msg: '' };
+    } catch (e) {
+      mod = e && e.mod ? e.mod : null;
+      stato = statoDaErrore(e);
+    }
+    inSync = false;
+    if (!coll) return false; // scollegato mentre sincronizzava
+    scrivi(K.sessioni, sessioni);
+    scrivi(K.eliminate, eliminate);
+    scrivi(K.programma, { giorni: programma });
+    scriviColl();
+    if (mod) applicaNovita(mod); else aggiornaImpostazioni();
+    if (daRifare) { daRifare = false; pianificaSync(); }
+    return stato.fase === 'ok';
+  }
+  // Dopo ogni salvataggio: si sincronizza tra 30 secondi (una volta sola, anche se salvi di continuo).
+  function pianificaSync() {
+    if (!coll) return;
+    if (inSync) { daRifare = true; return; }
+    if (timerSync) return;
+    timerSync = setTimeout(() => { timerSync = null; sincronizza(); }, 30000);
+  }
+
+  // --- Collegare e scollegare ---
+  async function collega() {
+    if (collegando || coll) return;
+    const repo = bozzaColl.repo.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+    const token = bozzaColl.token.trim();
+    erroreColl = '';
+    if (!RE_REPO.test(repo)) erroreColl = 'Scrivi il repository come utente/nome, per esempio mario/schede-palestra-dati.';
+    else if (!token) erroreColl = 'Incolla il token di accesso.';
+    if (erroreColl) {
+      mantieniScroll(renderImpostazioni);
+      const c = $(RE_REPO.test(repo) ? '#sync-token' : '#sync-repo');
+      if (c) c.focus({ preventScroll: true });
+      return;
+    }
+    collegando = true;
+    mantieniScroll(renderImpostazioni);
+    try {
+      const info = await gh({ repo, token }, '');
+      if (info && info.private === false) throw new ErroreSync('pubblico');
+      if (info && info.permissions && info.permissions.push === false) throw new ErroreSync('permesso');
+      coll = { repo, token, mesi: {}, schede: {}, ultimo: null };
+      scriviColl();
+      bozzaColl = { repo: '', token: '' };
+      stato = { fase: 'mai', msg: '' };
+    } catch (e) {
+      erroreColl = ({
+        token: 'Il token non è valido o è scaduto.',
+        '404': 'Non trovo quel repository, oppure il token non ha accesso a quel repository.',
+        permesso: 'Il token non ha il permesso di scrivere. Serve Contents in lettura e scrittura.',
+        pubblico: 'Quel repository è pubblico: lo storico sarebbe visibile a tutti. Usa un repository privato.',
+        rete: 'Non riesco a raggiungere GitHub. Controlla la connessione.',
+        limite: 'GitHub ha fermato le richieste per un po\'. Riprova tra qualche minuto.'
+      })[e && e.tipo] || 'Collegamento non riuscito. Riprova tra poco.';
+    }
+    collegando = false;
+    mantieniScroll(renderImpostazioni);
+    if (!coll) { const c = $('#sync-errore'); if (c) c.scrollIntoView({ block: 'center' }); return; }
+    const ok = await sincronizza({ manuale: true });
+    toast(ok ? 'Collegato e sincronizzato' : 'Collegato. ' + (stato.fase === 'rete' ? 'Sei offline: sincronizzo appena puoi.' : 'La sincronizzazione non è riuscita.'));
+  }
+  function scollega() {
+    coll = null;
+    programma = [];
+    clearTimeout(timerSync);
+    timerSync = null;
+    daRifare = false;
+    stato = { fase: 'spento', msg: '' };
+    try { localStorage.removeItem(K.sync); localStorage.removeItem(K.programma); } catch (e) { /* si rifara' al prossimo avvio */ }
+    confermaScollega = false;
+    if (vista === 'impostazioni') mantieniScroll(renderImpostazioni);
+    toast('Scollegato');
   }
 
   // ---------- Eventi ----------
@@ -1365,6 +1883,16 @@
     'importa': () => $('#file-import').click(),
     'importa-annulla': () => { importAttesa = null; mantieniScroll(renderImpostazioni); },
     'importa-ok': () => confermaImporta(),
+    'collega': () => collega(),
+    'sync-ora': async () => {
+      const ok = await sincronizza({ manuale: true });
+      if (ok) toast('Sincronizzato');
+      else if (stato.fase === 'rete') toast('Sei offline');
+      else if (stato.fase !== 'spento') toast('Sincronizzazione non riuscita');
+    },
+    'scollega': () => { confermaScollega = true; mantieniScroll(renderImpostazioni); },
+    'scollega-annulla': () => { confermaScollega = false; mantieniScroll(renderImpostazioni); },
+    'scollega-ok': () => scollega(),
     // Editor della scheda
     'ed-apri': (t) => { const i = Number(t.closest('.ed-es').dataset.i); edAperto = edAperto === i ? -1 : i; confermaEd = -1; mantieniScroll(renderModifica); },
     'ed-su': (t) => spostaEsercizio(Number(t.closest('.ed-es').dataset.i), -1),
@@ -1419,6 +1947,8 @@
   // Scrivere a mano nei campi della serie in modifica.
   main.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.id === 'sync-repo') { bozzaColl.repo = t.value; return; }
+    if (t.id === 'sync-token') { bozzaColl.token = t.value; return; }
     const riga = t.closest('.serie-attiva');
     if (!riga || !t.matches('input')) return;
     const s = corrente();
@@ -1539,7 +2069,13 @@
   $('#dlg-annulla').addEventListener('click', chiudiAggiungi);
   dlg.addEventListener('click', (e) => { if (e.target === dlg) chiudiAggiungi(); });
 
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && timer) mostraTimer(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && timer) mostraTimer();
+    if (!coll) return;
+    if (document.hidden) { if (timerSync) sincronizza(); } // c'e' qualcosa da inviare: meglio subito
+    else if (Date.now() - ultimoTentativo > 60000) sincronizza();
+  });
+  window.addEventListener('online', () => { if (coll && stato.fase === 'rete') sincronizza(); });
   if (window.matchMedia) {
     const mq = window.matchMedia('(prefers-color-scheme: light)');
     if (mq.addEventListener) mq.addEventListener('change', () => { if (tema === 'auto') applicaTema(); });
@@ -1562,10 +2098,12 @@
       return;
     }
     if (!tutte().some((s) => s.id === tab)) tab = schede[0].id;
+    scegliSchedaDelGiorno();
     try { history.replaceState({ d: 0 }, ''); } catch (e) { /* cronologia non disponibile */ }
     versione = await versioneApp();
     render();
     mostraTimer();
+    if (coll) sincronizza();
     // Dopo "Aggiorna l'app" la pagina si e' ricaricata: dice come e' andata.
     const ag = leggi(K.aggiornamento, null);
     if (ag) {

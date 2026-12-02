@@ -6,7 +6,7 @@ Ogni scelta ha il suo motivo accanto. Se una scelta cambia, cambia qui prima che
 
 ## Struttura
 - Niente barra in basso: la scheda si sceglie una volta per seduta, quindi sta in alto come riga di nomi. La zona del pollice resta al recupero e al pulsante della serie.
-- Impostazioni in alto a destra. Dentro: Schede, Storico, Recupero, Aspetto, Dati. Sono cose che si toccano di rado.
+- Impostazioni in alto a destra. Dentro: Schede, Programma (solo se collegato), Storico, Recupero, Aspetto, Dati, Sincronizzazione, App. Sono cose che si toccano di rado.
 - Lo swipe indietro di iOS risale di un livello, non esce dall'app.
 
 ## Allenamento
@@ -14,6 +14,7 @@ Ogni scelta ha il suo motivo accanto. Se una scelta cambia, cambia qui prima che
 - Dentro l'esercizio aperto una sola serie e' in modifica: peso e reps con i pulsanti meno e piu' (passo del carico preso dall'attrezzo) e un unico pulsante giallo "Serie fatta". Scrivere a mano resta possibile.
 - Dopo "Serie fatta" parte il recupero e si passa da soli alla serie dopo. Finito l'esercizio si apre il prossimo da fare.
 - In cima il conto della seduta: serie fatte sul totale e una striscia di tacche, una per serie, raggruppate per esercizio.
+- Se Cowork ha preparato il giorno, sotto il conto c'e' una riga calma "In programma oggi" con la sua nota: testo, nessun riquadro colorato. L'esercizio preparato dice "Preparato per oggi" al posto del consiglio.
 
 ## Recupero
 - Fascia attaccata al bordo basso, larga quanto lo schermo: tempo grande, durata (1:30, 2:00, 3:00 a rotazione), Musica, nascondi, Salta.
