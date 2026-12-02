@@ -88,6 +88,7 @@
   if (!timer || typeof timer.fine !== 'number') timer = null;
   let ridotto = leggi(K.ridotto, false) === true;
   let suono = leggi(K.suono, true) !== false;
+  const sessioneAudio = 'audioSession' in navigator && navigator.audioSession;
   let tema = leggi(K.tema, 'scuro');
   if (!['scuro', 'chiaro', 'auto'].includes(tema)) tema = 'scuro';
   // Collegamento al repository privato dei dati (vedi "Sincronizzazione"). Null = non collegato.
@@ -1014,7 +1015,8 @@
       '<div class="segmentato" role="group" aria-labelledby="eti-durata">' +
       [90, 120, 180].map((d) => seg('durata', d, mmss(d), durata === d)).join('') + '</div>' +
       '<label class="interruttore"><span class="riga-testo"><strong>Suono a fine recupero</strong>' +
-      '<small>Tre bip. Su iPhone non suona in modalità silenziosa.</small></span>' +
+      '<small>' + (sessioneAudio ? 'Tre bip, anche con l\'iPhone in silenzioso.'
+        : 'Tre bip. Su iPhone non suona in modalità silenziosa.') + '</small></span>' +
       '<input type="checkbox" role="switch" id="imp-suono"' + (suono ? ' checked' : '') + '></label>';
 
     h += '<h2 class="sez">Aspetto</h2><div class="segmentato" role="group" aria-label="Tema">' +
@@ -1205,9 +1207,19 @@
       if (audio.state === 'suspended') audio.resume();
     } catch (e) { audio = null; }
   }
+  // iPhone: di norma il Web Audio tace col tasto silenzioso. Per i tre bip la pagina passa alla
+  // categoria "playback" (suona anche in silenzioso, non apre alcuna app) e subito dopo torna a
+  // "auto", cosi' il resto del tempo non tocca la musica o il podcast in cuffia.
+  let ripristinaSessione = 0;
+  function categoriaAudio(tipo) {
+    try { if (sessioneAudio) sessioneAudio.type = tipo; } catch (e) { /* non supportata */ }
+  }
   function suona() {
     try {
       if (!audio || !suono) return;
+      categoriaAudio('playback');
+      clearTimeout(ripristinaSessione);
+      ripristinaSessione = setTimeout(() => categoriaAudio('auto'), 1500);
       [0, 0.28, 0.56].forEach((t, i) => {
         const o = audio.createOscillator(), g = audio.createGain();
         o.type = 'sine'; o.frequency.value = i === 2 ? 1175 : 880;
