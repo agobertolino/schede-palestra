@@ -4,6 +4,7 @@
    "nome": "Barbell Bench Press",
    "gruppo": "Petto",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Petto basso": 1, "Petto alto": 0.5, "Tricipiti": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Panca piana",
     "Panca piana bilanciere",
@@ -16,6 +17,7 @@
    "nome": "Incline Barbell Bench Press",
    "gruppo": "Petto",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Petto alto": 1, "Petto basso": 0.5, "Deltoidi anteriori": 0.5, "Tricipiti": 0.5 },
    "alias": [
     "Panca inclinata bilanciere"
    ]
@@ -24,6 +26,7 @@
    "nome": "Decline Barbell Bench Press",
    "gruppo": "Petto",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Petto basso": 1, "Tricipiti": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Panca declinata"
    ]
@@ -32,6 +35,7 @@
    "nome": "Dumbbell Bench Press",
    "gruppo": "Petto",
    "attrezzo": "Manubri",
+   "muscoli": { "Petto basso": 1, "Petto alto": 0.5, "Tricipiti": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Panca piana manubri"
    ]
@@ -40,6 +44,7 @@
    "nome": "Incline Dumbbell Press",
    "gruppo": "Petto",
    "attrezzo": "Manubri",
+   "muscoli": { "Petto alto": 1, "Petto basso": 0.5, "Deltoidi anteriori": 0.5, "Tricipiti": 0.5 },
    "alias": [
     "Panca inclinata manubri",
     "Panca inclinata con manubri"
@@ -49,6 +54,7 @@
    "nome": "Decline Dumbbell Press",
    "gruppo": "Petto",
    "attrezzo": "Manubri",
+   "muscoli": { "Petto basso": 1, "Tricipiti": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Panca declinata manubri"
    ]
@@ -57,6 +63,7 @@
    "nome": "Machine Chest Press",
    "gruppo": "Petto",
    "attrezzo": "Macchina",
+   "muscoli": { "Petto basso": 1, "Petto alto": 0.5, "Tricipiti": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Chest press",
     "Pressa petto",
@@ -67,6 +74,7 @@
    "nome": "Incline Machine Chest Press",
    "gruppo": "Petto",
    "attrezzo": "Macchina",
+   "muscoli": { "Petto alto": 1, "Petto basso": 0.5, "Deltoidi anteriori": 0.5, "Tricipiti": 0.5 },
    "alias": [
     "Chest press inclinata"
    ]
@@ -75,6 +83,7 @@
    "nome": "Smith Machine Bench Press",
    "gruppo": "Petto",
    "attrezzo": "Multipower",
+   "muscoli": { "Petto basso": 1, "Petto alto": 0.5, "Tricipiti": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Panca multipower"
    ]
@@ -83,6 +92,7 @@
    "nome": "Smith Machine Incline Press",
    "gruppo": "Petto",
    "attrezzo": "Multipower",
+   "muscoli": { "Petto alto": 1, "Petto basso": 0.5, "Deltoidi anteriori": 0.5, "Tricipiti": 0.5 },
    "alias": [
     "Panca inclinata multipower"
    ]
@@ -91,6 +101,7 @@
    "nome": "Push-ups",
    "gruppo": "Petto",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Petto basso": 1, "Petto alto": 0.5, "Tricipiti": 0.5, "Deltoidi anteriori": 0.5, "Addominali": 0.5 },
    "alias": [
     "Flessioni",
     "Piegamenti"
@@ -100,6 +111,7 @@
    "nome": "Weighted Push-ups",
    "gruppo": "Petto",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Petto basso": 1, "Petto alto": 0.5, "Tricipiti": 0.5, "Deltoidi anteriori": 0.5, "Addominali": 0.5 },
    "alias": [
     "Flessioni zavorrate"
    ]
@@ -108,6 +120,7 @@
    "nome": "Chest Dips",
    "gruppo": "Petto",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Petto basso": 1, "Tricipiti": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Dip petto",
     "Parallele petto"
@@ -117,6 +130,7 @@
    "nome": "Dumbbell Fly",
    "gruppo": "Petto",
    "attrezzo": "Manubri",
+   "muscoli": { "Petto basso": 1, "Petto alto": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Croci manubri",
     "Croci su panca"
@@ -126,6 +140,7 @@
    "nome": "Incline Dumbbell Fly",
    "gruppo": "Petto",
    "attrezzo": "Manubri",
+   "muscoli": { "Petto alto": 1, "Petto basso": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Croci inclinate"
    ]
@@ -134,6 +149,7 @@
    "nome": "Pec Deck Fly",
    "gruppo": "Petto",
    "attrezzo": "Macchina",
+   "muscoli": { "Petto basso": 1, "Petto alto": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Pec deck",
     "Pec fly",
@@ -145,6 +161,7 @@
    "nome": "Cable Crossover",
    "gruppo": "Petto",
    "attrezzo": "Cavi",
+   "muscoli": { "Petto basso": 1, "Petto alto": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Croci ai cavi",
     "Croci cavi alti"
@@ -154,6 +171,7 @@
    "nome": "Low-to-High Cable Fly",
    "gruppo": "Petto",
    "attrezzo": "Cavi",
+   "muscoli": { "Petto alto": 1, "Petto basso": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Croci ai cavi dal basso",
     "Croci basse"
@@ -163,6 +181,7 @@
    "nome": "Seated Low Cable Fly",
    "gruppo": "Petto",
    "attrezzo": "Cavi",
+   "muscoli": { "Petto alto": 1, "Petto basso": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Croci ai cavi dal basso da seduto",
     "Croci basse da seduto"
@@ -172,6 +191,7 @@
    "nome": "High-to-Low Cable Fly",
    "gruppo": "Petto",
    "attrezzo": "Cavi",
+   "muscoli": { "Petto basso": 1, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Croci cavi dall'alto"
    ]
@@ -180,6 +200,7 @@
    "nome": "Single-Arm Cable Fly",
    "gruppo": "Petto",
    "attrezzo": "Cavi",
+   "muscoli": { "Petto basso": 1, "Petto alto": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Croci a un braccio"
    ]
@@ -188,6 +209,7 @@
    "nome": "Landmine Press",
    "gruppo": "Petto",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Petto alto": 1, "Deltoidi anteriori": 0.5, "Tricipiti": 0.5 },
    "alias": [
     "Landmine"
    ]
@@ -196,6 +218,7 @@
    "nome": "Svend Press",
    "gruppo": "Petto",
    "attrezzo": "Disco",
+   "muscoli": { "Petto basso": 1, "Petto alto": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Press con disco"
    ]
@@ -204,6 +227,7 @@
    "nome": "Pull-ups",
    "gruppo": "Schiena",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Dorsali": 1, "Bicipiti": 0.5, "Alta schiena": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Trazioni",
     "Trazioni alla sbarra",
@@ -214,6 +238,7 @@
    "nome": "Chin-ups",
    "gruppo": "Schiena",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Dorsali": 1, "Bicipiti": 0.5, "Alta schiena": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Trazioni supine",
     "Trazioni presa supina"
@@ -223,6 +248,7 @@
    "nome": "Neutral-Grip Pull-ups",
    "gruppo": "Schiena",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Dorsali": 1, "Bicipiti": 0.5, "Alta schiena": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Trazioni presa neutra"
    ]
@@ -231,6 +257,7 @@
    "nome": "Weighted Pull-ups",
    "gruppo": "Schiena",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Dorsali": 1, "Bicipiti": 0.5, "Alta schiena": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Trazioni zavorrate"
    ]
@@ -239,6 +266,7 @@
    "nome": "Assisted Pull-ups",
    "gruppo": "Schiena",
    "attrezzo": "Macchina",
+   "muscoli": { "Dorsali": 1, "Bicipiti": 0.5, "Alta schiena": 0.5 },
    "alias": [
     "Trazioni assistite",
     "Gravitron"
@@ -248,6 +276,7 @@
    "nome": "Lat Pulldown",
    "gruppo": "Schiena",
    "attrezzo": "Cavi",
+   "muscoli": { "Dorsali": 1, "Bicipiti": 0.5, "Alta schiena": 0.5 },
    "alias": [
     "Lat machine",
     "Lat machine presa larga",
@@ -258,6 +287,7 @@
    "nome": "Neutral-Grip Lat Pulldown",
    "gruppo": "Schiena",
    "attrezzo": "Cavi",
+   "muscoli": { "Dorsali": 1, "Bicipiti": 0.5, "Alta schiena": 0.5 },
    "alias": [
     "Lat machine presa neutra"
    ]
@@ -266,6 +296,7 @@
    "nome": "Close-Grip Lat Pulldown",
    "gruppo": "Schiena",
    "attrezzo": "Cavi",
+   "muscoli": { "Dorsali": 1, "Bicipiti": 0.5, "Alta schiena": 0.5 },
    "alias": [
     "Lat machine presa stretta"
    ]
@@ -274,6 +305,7 @@
    "nome": "Reverse-Grip Lat Pulldown",
    "gruppo": "Schiena",
    "attrezzo": "Cavi",
+   "muscoli": { "Dorsali": 1, "Bicipiti": 0.5, "Alta schiena": 0.5 },
    "alias": [
     "Lat machine presa inversa",
     "Lat machine supina"
@@ -283,6 +315,7 @@
    "nome": "Single-Arm Lat Pulldown",
    "gruppo": "Schiena",
    "attrezzo": "Cavi",
+   "muscoli": { "Dorsali": 1, "Bicipiti": 0.5, "Alta schiena": 0.5 },
    "alias": [
     "Lat machine a un braccio"
    ]
@@ -291,6 +324,7 @@
    "nome": "Straight-Arm Pulldown",
    "gruppo": "Schiena",
    "attrezzo": "Cavi",
+   "muscoli": { "Dorsali": 1, "Deltoidi posteriori": 0.5, "Tricipiti": 0.5 },
    "alias": [
     "Pulldown a braccia tese",
     "Pull down",
@@ -301,6 +335,7 @@
    "nome": "Iliac Pulldown",
    "gruppo": "Schiena",
    "attrezzo": "Cavi",
+   "muscoli": { "Dorsali": 1, "Bicipiti": 0.5 },
    "alias": [
     "Iliac pull down",
     "Pulldown iliaco",
@@ -311,6 +346,7 @@
    "nome": "Barbell Row",
    "gruppo": "Schiena",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Dorsali": 1, "Alta schiena": 1, "Bicipiti": 0.5, "Deltoidi posteriori": 0.5, "Lombari": 0.5 },
    "alias": [
     "Rematore bilanciere",
     "Rematore con bilanciere"
@@ -320,6 +356,7 @@
    "nome": "Pendlay Row",
    "gruppo": "Schiena",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Dorsali": 1, "Alta schiena": 1, "Bicipiti": 0.5, "Deltoidi posteriori": 0.5, "Lombari": 0.5 },
    "alias": [
     "Rematore Pendlay"
    ]
@@ -328,6 +365,7 @@
    "nome": "Dumbbell Row",
    "gruppo": "Schiena",
    "attrezzo": "Manubri",
+   "muscoli": { "Dorsali": 1, "Alta schiena": 0.5, "Bicipiti": 0.5, "Deltoidi posteriori": 0.5 },
    "alias": [
     "Rematore manubrio",
     "Rematore con manubrio",
@@ -338,6 +376,7 @@
    "nome": "Chest-Supported Dumbbell Row",
    "gruppo": "Schiena",
    "attrezzo": "Manubri",
+   "muscoli": { "Dorsali": 1, "Alta schiena": 1, "Bicipiti": 0.5, "Deltoidi posteriori": 0.5 },
    "alias": [
     "Rematore su panca inclinata"
    ]
@@ -346,6 +385,7 @@
    "nome": "Machine Row",
    "gruppo": "Schiena",
    "attrezzo": "Macchina",
+   "muscoli": { "Dorsali": 1, "Alta schiena": 1, "Bicipiti": 0.5, "Deltoidi posteriori": 0.5 },
    "alias": [
     "Rematore alla macchina",
     "Rematore macchina",
@@ -356,6 +396,7 @@
    "nome": "Chest-Supported Machine Row",
    "gruppo": "Schiena",
    "attrezzo": "Macchina",
+   "muscoli": { "Dorsali": 1, "Alta schiena": 1, "Bicipiti": 0.5, "Deltoidi posteriori": 0.5 },
    "alias": [
     "Rematore petto appoggiato"
    ]
@@ -364,6 +405,7 @@
    "nome": "Seated Cable Row",
    "gruppo": "Schiena",
    "attrezzo": "Cavi",
+   "muscoli": { "Dorsali": 1, "Alta schiena": 1, "Bicipiti": 0.5, "Deltoidi posteriori": 0.5 },
    "alias": [
     "Pulley",
     "Rematore al cavo",
@@ -374,6 +416,7 @@
    "nome": "Wide-Grip Seated Cable Row",
    "gruppo": "Schiena",
    "attrezzo": "Cavi",
+   "muscoli": { "Alta schiena": 1, "Dorsali": 0.5, "Deltoidi posteriori": 0.5, "Bicipiti": 0.5 },
    "alias": [
     "Pulley presa larga"
    ]
@@ -382,6 +425,7 @@
    "nome": "Single-Arm Cable Row",
    "gruppo": "Schiena",
    "attrezzo": "Cavi",
+   "muscoli": { "Dorsali": 1, "Alta schiena": 0.5, "Bicipiti": 0.5, "Deltoidi posteriori": 0.5 },
    "alias": [
     "Rematore al cavo a un braccio"
    ]
@@ -390,6 +434,7 @@
    "nome": "T-Bar Row",
    "gruppo": "Schiena",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Dorsali": 1, "Alta schiena": 1, "Bicipiti": 0.5, "Deltoidi posteriori": 0.5, "Lombari": 0.5 },
    "alias": [
     "Rematore T-bar"
    ]
@@ -398,6 +443,7 @@
    "nome": "Smith Machine Row",
    "gruppo": "Schiena",
    "attrezzo": "Multipower",
+   "muscoli": { "Dorsali": 1, "Alta schiena": 1, "Bicipiti": 0.5, "Deltoidi posteriori": 0.5, "Lombari": 0.5 },
    "alias": [
     "Rematore multipower"
    ]
@@ -406,6 +452,7 @@
    "nome": "Inverted Row",
    "gruppo": "Schiena",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Dorsali": 1, "Alta schiena": 1, "Bicipiti": 0.5, "Deltoidi posteriori": 0.5 },
    "alias": [
     "Rematore inverso",
     "Australian pull-ups"
@@ -415,6 +462,7 @@
    "nome": "Cable Pullover",
    "gruppo": "Schiena",
    "attrezzo": "Cavi",
+   "muscoli": { "Dorsali": 1, "Tricipiti": 0.5 },
    "alias": [
     "Pullover cavo"
    ]
@@ -423,6 +471,7 @@
    "nome": "Dumbbell Pullover",
    "gruppo": "Schiena",
    "attrezzo": "Manubri",
+   "muscoli": { "Dorsali": 1, "Petto basso": 0.5, "Tricipiti": 0.5 },
    "alias": [
     "Pullover manubrio"
    ]
@@ -431,6 +480,7 @@
    "nome": "Face Pull",
    "gruppo": "Schiena",
    "attrezzo": "Cavi",
+   "muscoli": { "Alta schiena": 1, "Deltoidi posteriori": 1, "Cuffia dei rotatori": 0.5 },
    "alias": [
     "Face pull",
     "Tirate al viso"
@@ -440,6 +490,7 @@
    "nome": "Back Extension",
    "gruppo": "Schiena",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Lombari": 1, "Glutei": 0.5, "Femorali": 0.5 },
    "alias": [
     "Iperestensioni",
     "Hyperextension"
@@ -449,6 +500,7 @@
    "nome": "Reverse Hyperextension",
    "gruppo": "Schiena",
    "attrezzo": "Macchina",
+   "muscoli": { "Lombari": 1, "Glutei": 1, "Femorali": 0.5 },
    "alias": [
     "Iperestensioni inverse"
    ]
@@ -457,6 +509,7 @@
    "nome": "Rack Pull",
    "gruppo": "Schiena",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Lombari": 1, "Trapezio alto": 1, "Alta schiena": 0.5, "Glutei": 0.5, "Femorali": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Stacco dai blocchi"
    ]
@@ -465,6 +518,7 @@
    "nome": "Shrugs (Barbell)",
    "gruppo": "Schiena",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Trapezio alto": 1, "Alta schiena": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Scrollate bilanciere",
     "Shrug"
@@ -474,6 +528,7 @@
    "nome": "Shrugs (Dumbbell)",
    "gruppo": "Schiena",
    "attrezzo": "Manubri",
+   "muscoli": { "Trapezio alto": 1, "Alta schiena": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Scrollate manubri"
    ]
@@ -482,6 +537,7 @@
    "nome": "Shoulder Press",
    "gruppo": "Spalle",
    "attrezzo": "Manubri",
+   "muscoli": { "Deltoidi anteriori": 1, "Deltoidi laterali": 0.5, "Tricipiti": 0.5 },
    "alias": [
     "Military press manubri",
     "Lento avanti manubri",
@@ -493,6 +549,7 @@
    "nome": "Barbell Overhead Press",
    "gruppo": "Spalle",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Deltoidi anteriori": 1, "Deltoidi laterali": 0.5, "Tricipiti": 0.5 },
    "alias": [
     "Military press",
     "Lento avanti",
@@ -503,6 +560,7 @@
    "nome": "Machine Shoulder Press",
    "gruppo": "Spalle",
    "attrezzo": "Macchina",
+   "muscoli": { "Deltoidi anteriori": 1, "Deltoidi laterali": 0.5, "Tricipiti": 0.5 },
    "alias": [
     "Shoulder press macchina",
     "Lento avanti macchina"
@@ -512,6 +570,7 @@
    "nome": "Smith Machine Shoulder Press",
    "gruppo": "Spalle",
    "attrezzo": "Multipower",
+   "muscoli": { "Deltoidi anteriori": 1, "Deltoidi laterali": 0.5, "Tricipiti": 0.5 },
    "alias": [
     "Lento avanti multipower"
    ]
@@ -520,6 +579,7 @@
    "nome": "Arnold Press",
    "gruppo": "Spalle",
    "attrezzo": "Manubri",
+   "muscoli": { "Deltoidi anteriori": 1, "Deltoidi laterali": 0.5, "Tricipiti": 0.5 },
    "alias": [
     "Arnold press"
    ]
@@ -528,6 +588,7 @@
    "nome": "Seated Dumbbell Shoulder Press",
    "gruppo": "Spalle",
    "attrezzo": "Manubri",
+   "muscoli": { "Deltoidi anteriori": 1, "Deltoidi laterali": 0.5, "Tricipiti": 0.5 },
    "alias": [
     "Lento avanti seduto"
    ]
@@ -536,6 +597,7 @@
    "nome": "Push Press",
    "gruppo": "Spalle",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Deltoidi anteriori": 1, "Deltoidi laterali": 0.5, "Tricipiti": 0.5, "Quadricipiti": 0.5 },
    "alias": [
     "Push press"
    ]
@@ -544,6 +606,7 @@
    "nome": "Dumbbell Lateral Raise",
    "gruppo": "Spalle",
    "attrezzo": "Manubri",
+   "muscoli": { "Deltoidi laterali": 1, "Trapezio alto": 0.5 },
    "alias": [
     "Alzate laterali",
     "Alzate laterali manubri"
@@ -553,6 +616,7 @@
    "nome": "Chest-Supported Lateral Raise",
    "gruppo": "Spalle",
    "attrezzo": "Manubri",
+   "muscoli": { "Deltoidi laterali": 1, "Trapezio alto": 0.5 },
    "alias": [
     "Alzate laterali con manubri su panca",
     "Alzate laterali su panca"
@@ -562,6 +626,7 @@
    "nome": "Cable Lateral Raise",
    "gruppo": "Spalle",
    "attrezzo": "Cavi",
+   "muscoli": { "Deltoidi laterali": 1, "Trapezio alto": 0.5 },
    "alias": [
     "Alzate laterali al cavo"
    ]
@@ -570,6 +635,7 @@
    "nome": "Chest-Supported Cable Lateral Raise",
    "gruppo": "Spalle",
    "attrezzo": "Cavi",
+   "muscoli": { "Deltoidi laterali": 1, "Trapezio alto": 0.5 },
    "alias": [
     "Alzate laterali al cavo su panca",
     "Alzate laterali ai cavi su panca"
@@ -579,6 +645,7 @@
    "nome": "Machine Lateral Raise",
    "gruppo": "Spalle",
    "attrezzo": "Macchina",
+   "muscoli": { "Deltoidi laterali": 1, "Trapezio alto": 0.5 },
    "alias": [
     "Alzate laterali macchina"
    ]
@@ -587,6 +654,7 @@
    "nome": "Single-Arm Cable Lateral Raise",
    "gruppo": "Spalle",
    "attrezzo": "Cavi",
+   "muscoli": { "Deltoidi laterali": 1, "Trapezio alto": 0.5 },
    "alias": [
     "Alzate laterali al cavo a un braccio"
    ]
@@ -595,6 +663,7 @@
    "nome": "Dumbbell Front Raise",
    "gruppo": "Spalle",
    "attrezzo": "Manubri",
+   "muscoli": { "Deltoidi anteriori": 1, "Petto alto": 0.5 },
    "alias": [
     "Alzate frontali"
    ]
@@ -603,6 +672,7 @@
    "nome": "Cable Front Raise",
    "gruppo": "Spalle",
    "attrezzo": "Cavi",
+   "muscoli": { "Deltoidi anteriori": 1, "Petto alto": 0.5 },
    "alias": [
     "Alzate frontali al cavo"
    ]
@@ -611,6 +681,7 @@
    "nome": "Plate Front Raise",
    "gruppo": "Spalle",
    "attrezzo": "Disco",
+   "muscoli": { "Deltoidi anteriori": 1, "Petto alto": 0.5 },
    "alias": [
     "Alzate frontali con disco"
    ]
@@ -619,6 +690,7 @@
    "nome": "Dumbbell Rear Delt Raise",
    "gruppo": "Spalle",
    "attrezzo": "Manubri",
+   "muscoli": { "Deltoidi posteriori": 1, "Alta schiena": 0.5 },
    "alias": [
     "Alzate posteriori",
     "Alzate posteriori manubri"
@@ -628,6 +700,7 @@
    "nome": "Cable Rear Delt Fly",
    "gruppo": "Spalle",
    "attrezzo": "Cavi",
+   "muscoli": { "Deltoidi posteriori": 1, "Alta schiena": 0.5 },
    "alias": [
     "Alzate posteriori al cavo",
     "Rear delt al cavo",
@@ -638,6 +711,7 @@
    "nome": "Reverse Pec Deck",
    "gruppo": "Spalle",
    "attrezzo": "Macchina",
+   "muscoli": { "Deltoidi posteriori": 1, "Alta schiena": 0.5 },
    "alias": [
     "Pec deck inverso",
     "Rear delt macchina",
@@ -648,6 +722,7 @@
    "nome": "Upright Row",
    "gruppo": "Spalle",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Deltoidi laterali": 1, "Trapezio alto": 1, "Bicipiti": 0.5 },
    "alias": [
     "Tirate al mento"
    ]
@@ -656,6 +731,7 @@
    "nome": "Cable Upright Row",
    "gruppo": "Spalle",
    "attrezzo": "Cavi",
+   "muscoli": { "Deltoidi laterali": 1, "Trapezio alto": 1, "Bicipiti": 0.5 },
    "alias": [
     "Tirate al mento ai cavi"
    ]
@@ -664,6 +740,7 @@
    "nome": "Cuban Press",
    "gruppo": "Spalle",
    "attrezzo": "Manubri",
+   "muscoli": { "Cuffia dei rotatori": 1, "Deltoidi laterali": 0.5, "Trapezio alto": 0.5 },
    "alias": [
     "Cuban rotation"
    ]
@@ -672,6 +749,7 @@
    "nome": "External Rotation (Cable)",
    "gruppo": "Spalle",
    "attrezzo": "Cavi",
+   "muscoli": { "Cuffia dei rotatori": 1, "Deltoidi posteriori": 0.5 },
    "alias": [
     "Rotazioni esterne",
     "Extrarotazioni"
@@ -681,6 +759,7 @@
    "nome": "Barbell Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Curl bilanciere",
     "Curl con bilanciere"
@@ -690,6 +769,7 @@
    "nome": "EZ-Bar Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Bilanciere EZ",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Curl bilanciere EZ",
     "Curl con EZ"
@@ -699,6 +779,7 @@
    "nome": "Dumbbell Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Curl manubri",
     "Curl con manubri"
@@ -708,6 +789,7 @@
    "nome": "Seated Dumbbell Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Curl con manubri da seduto",
     "Curl seduto",
@@ -718,6 +800,7 @@
    "nome": "Incline Dumbbell Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Curl su panca inclinata"
    ]
@@ -726,6 +809,7 @@
    "nome": "Hammer Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 1 },
    "alias": [
     "Curl a martello",
     "Hammer"
@@ -735,6 +819,7 @@
    "nome": "Cross-Body Hammer Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 1 },
    "alias": [
     "Curl a martello incrociato"
    ]
@@ -743,6 +828,7 @@
    "nome": "Concentration Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Curl di concentrazione",
     "Curl singolo su panca"
@@ -752,6 +838,7 @@
    "nome": "Preacher Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Bilanciere EZ",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Curl alla panca Scott",
     "Scott curl"
@@ -761,6 +848,7 @@
    "nome": "Machine Preacher Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Macchina",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Curl Scott macchina"
    ]
@@ -769,6 +857,7 @@
    "nome": "Spider Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Curl spider"
    ]
@@ -777,6 +866,7 @@
    "nome": "Cable Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Cavi",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Curl ai cavi",
     "Curl al cavo"
@@ -786,6 +876,7 @@
    "nome": "Single-Arm Cable Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Cavi",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Curl al cavo a un braccio"
    ]
@@ -794,6 +885,7 @@
    "nome": "Bayesian Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Cavi",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Curl bayesian",
     "Curl cavo dietro"
@@ -803,6 +895,7 @@
    "nome": "Rope Hammer Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Cavi",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 1 },
    "alias": [
     "Curl a martello con corda"
    ]
@@ -811,6 +904,7 @@
    "nome": "Reverse Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Bilanciere EZ",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 1 },
    "alias": [
     "Curl inverso"
    ]
@@ -819,6 +913,7 @@
    "nome": "Drag Curl",
    "gruppo": "Bicipiti",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Bicipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Drag curl"
    ]
@@ -827,6 +922,7 @@
    "nome": "Rope Pushdown",
    "gruppo": "Tricipiti",
    "attrezzo": "Cavi",
+   "muscoli": { "Tricipiti": 1 },
    "alias": [
     "Push down con corda",
     "Push down corda",
@@ -837,6 +933,7 @@
    "nome": "Straight-Bar Pushdown",
    "gruppo": "Tricipiti",
    "attrezzo": "Cavi",
+   "muscoli": { "Tricipiti": 1 },
    "alias": [
     "Push down con barra",
     "Push down barra"
@@ -846,6 +943,7 @@
    "nome": "V-Bar Pushdown",
    "gruppo": "Tricipiti",
    "attrezzo": "Cavi",
+   "muscoli": { "Tricipiti": 1 },
    "alias": [
     "Push down con V"
    ]
@@ -854,6 +952,7 @@
    "nome": "Single-Arm Cable Pushdown",
    "gruppo": "Tricipiti",
    "attrezzo": "Cavi",
+   "muscoli": { "Tricipiti": 1 },
    "alias": [
     "Push down a un braccio al cavo",
     "Tricipiti singoli al cavo",
@@ -864,6 +963,7 @@
    "nome": "Reverse-Grip Pushdown",
    "gruppo": "Tricipiti",
    "attrezzo": "Cavi",
+   "muscoli": { "Tricipiti": 1, "Avambracci": 0.5 },
    "alias": [
     "Push down presa inversa"
    ]
@@ -872,6 +972,7 @@
    "nome": "Overhead Cable Triceps Extension",
    "gruppo": "Tricipiti",
    "attrezzo": "Cavi",
+   "muscoli": { "Tricipiti": 1 },
    "alias": [
     "Estensioni sopra la testa ai cavi",
     "French press al cavo"
@@ -881,6 +982,7 @@
    "nome": "Overhead Dumbbell Triceps Extension",
    "gruppo": "Tricipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Tricipiti": 1 },
    "alias": [
     "French press manubrio",
     "Estensioni sopra la testa manubrio"
@@ -890,6 +992,7 @@
    "nome": "Skull Crusher",
    "gruppo": "Tricipiti",
    "attrezzo": "Bilanciere EZ",
+   "muscoli": { "Tricipiti": 1 },
    "alias": [
     "French press",
     "French press sdraiato",
@@ -900,6 +1003,7 @@
    "nome": "Dumbbell Skull Crusher",
    "gruppo": "Tricipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Tricipiti": 1 },
    "alias": [
     "French press manubri"
    ]
@@ -908,6 +1012,7 @@
    "nome": "Close-Grip Bench Press",
    "gruppo": "Tricipiti",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Tricipiti": 1, "Petto basso": 0.5, "Petto alto": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Panca presa stretta"
    ]
@@ -916,6 +1021,7 @@
    "nome": "Triceps Dips",
    "gruppo": "Tricipiti",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Tricipiti": 1, "Petto basso": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Dip tricipiti",
     "Parallele tricipiti"
@@ -925,6 +1031,7 @@
    "nome": "Bench Dips",
    "gruppo": "Tricipiti",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Tricipiti": 1, "Deltoidi anteriori": 0.5, "Petto basso": 0.5 },
    "alias": [
     "Dip su panca"
    ]
@@ -933,6 +1040,7 @@
    "nome": "Machine Dips",
    "gruppo": "Tricipiti",
    "attrezzo": "Macchina",
+   "muscoli": { "Tricipiti": 1, "Petto basso": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "Dip macchina"
    ]
@@ -941,6 +1049,7 @@
    "nome": "Dumbbell Kickback",
    "gruppo": "Tricipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Tricipiti": 1 },
    "alias": [
     "Kickback",
     "Kickback manubrio"
@@ -950,6 +1059,7 @@
    "nome": "Cable Kickback",
    "gruppo": "Tricipiti",
    "attrezzo": "Cavi",
+   "muscoli": { "Tricipiti": 1 },
    "alias": [
     "Kickback al cavo"
    ]
@@ -958,6 +1068,7 @@
    "nome": "JM Press",
    "gruppo": "Tricipiti",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Tricipiti": 1, "Petto basso": 0.5, "Deltoidi anteriori": 0.5 },
    "alias": [
     "JM press"
    ]
@@ -966,6 +1077,7 @@
    "nome": "Barbell Back Squat",
    "gruppo": "Quadricipiti",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 1, "Adduttori": 0.5, "Lombari": 0.5 },
    "alias": [
     "Squat",
     "Squat bilanciere",
@@ -976,6 +1088,7 @@
    "nome": "Barbell Front Squat",
    "gruppo": "Quadricipiti",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 0.5, "Lombari": 0.5 },
    "alias": [
     "Squat frontale"
    ]
@@ -984,6 +1097,7 @@
    "nome": "Smith Machine Squat",
    "gruppo": "Quadricipiti",
    "attrezzo": "Multipower",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 0.5, "Adduttori": 0.5 },
    "alias": [
     "Squat multipower"
    ]
@@ -992,6 +1106,7 @@
    "nome": "Hack Squat",
    "gruppo": "Quadricipiti",
    "attrezzo": "Macchina",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 0.5, "Adduttori": 0.5 },
    "alias": [
     "Hack squat",
     "Hack"
@@ -1001,6 +1116,7 @@
    "nome": "Goblet Squat",
    "gruppo": "Quadricipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 0.5, "Adduttori": 0.5 },
    "alias": [
     "Squat goblet"
    ]
@@ -1009,6 +1125,7 @@
    "nome": "Bulgarian Split Squat",
    "gruppo": "Quadricipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 1, "Adduttori": 0.5 },
    "alias": [
     "Affondi bulgari",
     "Split squat bulgaro",
@@ -1019,6 +1136,7 @@
    "nome": "Walking Lunges",
    "gruppo": "Quadricipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 1, "Adduttori": 0.5, "Femorali": 0.5 },
    "alias": [
     "Affondi camminati",
     "Affondi"
@@ -1028,6 +1146,7 @@
    "nome": "Reverse Lunges",
    "gruppo": "Quadricipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 1, "Adduttori": 0.5, "Femorali": 0.5 },
    "alias": [
     "Affondi indietro"
    ]
@@ -1036,6 +1155,7 @@
    "nome": "Dumbbell Step-ups",
    "gruppo": "Quadricipiti",
    "attrezzo": "Manubri",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 1 },
    "alias": [
     "Step up",
     "Salite sulla panca"
@@ -1045,6 +1165,7 @@
    "nome": "Leg Press",
    "gruppo": "Quadricipiti",
    "attrezzo": "Macchina",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 0.5, "Adduttori": 0.5 },
    "alias": [
     "Pressa",
     "Pressa orizzontale",
@@ -1056,6 +1177,7 @@
    "nome": "Single-Leg Press",
    "gruppo": "Quadricipiti",
    "attrezzo": "Macchina",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 0.5, "Adduttori": 0.5 },
    "alias": [
     "Pressa a una gamba"
    ]
@@ -1064,6 +1186,7 @@
    "nome": "Leg Extension",
    "gruppo": "Quadricipiti",
    "attrezzo": "Macchina",
+   "muscoli": { "Quadricipiti": 1 },
    "alias": [
     "Leg extension",
     "Estensioni gambe"
@@ -1073,6 +1196,7 @@
    "nome": "Sissy Squat",
    "gruppo": "Quadricipiti",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Quadricipiti": 1 },
    "alias": [
     "Sissy squat"
    ]
@@ -1081,6 +1205,7 @@
    "nome": "Pistol Squat",
    "gruppo": "Quadricipiti",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 1, "Adduttori": 0.5 },
    "alias": [
     "Squat a una gamba"
    ]
@@ -1089,6 +1214,7 @@
    "nome": "Wall Sit",
    "gruppo": "Quadricipiti",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 0.5 },
    "alias": [
     "Sedia al muro"
    ]
@@ -1097,6 +1223,7 @@
    "nome": "Belt Squat",
    "gruppo": "Quadricipiti",
    "attrezzo": "Macchina",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 0.5, "Adduttori": 0.5 },
    "alias": [
     "Belt squat"
    ]
@@ -1105,6 +1232,7 @@
    "nome": "Lying Leg Curl",
    "gruppo": "Femorali",
    "attrezzo": "Macchina",
+   "muscoli": { "Femorali": 1 },
    "alias": [
     "Leg curl sdraiato",
     "Leg curl"
@@ -1114,6 +1242,7 @@
    "nome": "Seated Leg Curl",
    "gruppo": "Femorali",
    "attrezzo": "Macchina",
+   "muscoli": { "Femorali": 1 },
    "alias": [
     "Leg curl da seduto"
    ]
@@ -1122,6 +1251,7 @@
    "nome": "Standing Leg Curl",
    "gruppo": "Femorali",
    "attrezzo": "Macchina",
+   "muscoli": { "Femorali": 1 },
    "alias": [
     "Leg curl in piedi"
    ]
@@ -1130,6 +1260,7 @@
    "nome": "Dumbbell Romanian Deadlift",
    "gruppo": "Femorali",
    "attrezzo": "Manubri",
+   "muscoli": { "Femorali": 1, "Glutei": 1, "Lombari": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Stacco rumeno con manubri",
     "RDL manubri",
@@ -1140,6 +1271,7 @@
    "nome": "Barbell Romanian Deadlift",
    "gruppo": "Femorali",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Femorali": 1, "Glutei": 1, "Lombari": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Stacco rumeno",
     "Stacco rumeno bilanciere",
@@ -1150,6 +1282,7 @@
    "nome": "Stiff-Leg Deadlift",
    "gruppo": "Femorali",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Femorali": 1, "Glutei": 1, "Lombari": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Stacco a gambe tese"
    ]
@@ -1158,6 +1291,7 @@
    "nome": "Good Morning",
    "gruppo": "Femorali",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Femorali": 1, "Lombari": 1, "Glutei": 0.5 },
    "alias": [
     "Good morning"
    ]
@@ -1166,6 +1300,7 @@
    "nome": "Nordic Hamstring Curl",
    "gruppo": "Femorali",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Femorali": 1 },
    "alias": [
     "Nordic curl",
     "Nordic hamstring"
@@ -1175,6 +1310,7 @@
    "nome": "Single-Leg Romanian Deadlift",
    "gruppo": "Femorali",
    "attrezzo": "Manubri",
+   "muscoli": { "Femorali": 1, "Glutei": 1, "Lombari": 0.5 },
    "alias": [
     "Stacco rumeno a una gamba"
    ]
@@ -1183,6 +1319,7 @@
    "nome": "Glute-Ham Raise",
    "gruppo": "Femorali",
    "attrezzo": "Macchina",
+   "muscoli": { "Femorali": 1, "Glutei": 0.5 },
    "alias": [
     "GHR"
    ]
@@ -1191,6 +1328,7 @@
    "nome": "Barbell Hip Thrust",
    "gruppo": "Glutei",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Glutei": 1, "Femorali": 0.5 },
    "alias": [
     "Hip thrust",
     "Spinte d'anca"
@@ -1200,6 +1338,7 @@
    "nome": "Machine Hip Thrust",
    "gruppo": "Glutei",
    "attrezzo": "Macchina",
+   "muscoli": { "Glutei": 1, "Femorali": 0.5 },
    "alias": [
     "Hip thrust macchina"
    ]
@@ -1208,6 +1347,7 @@
    "nome": "Glute Bridge",
    "gruppo": "Glutei",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Glutei": 1, "Femorali": 0.5 },
    "alias": [
     "Ponte glutei"
    ]
@@ -1216,6 +1356,7 @@
    "nome": "Cable Pull-Through",
    "gruppo": "Glutei",
    "attrezzo": "Cavi",
+   "muscoli": { "Glutei": 1, "Femorali": 0.5, "Lombari": 0.5 },
    "alias": [
     "Pull through"
    ]
@@ -1224,6 +1365,7 @@
    "nome": "Cable Glute Kickback",
    "gruppo": "Glutei",
    "attrezzo": "Cavi",
+   "muscoli": { "Glutei": 1, "Femorali": 0.5 },
    "alias": [
     "Kickback glutei al cavo",
     "Calci indietro al cavo"
@@ -1233,6 +1375,7 @@
    "nome": "Hip Abduction Machine",
    "gruppo": "Glutei",
    "attrezzo": "Macchina",
+   "muscoli": { "Glutei": 1 },
    "alias": [
     "Abduttori",
     "Abductor"
@@ -1242,6 +1385,7 @@
    "nome": "Hip Adduction Machine",
    "gruppo": "Glutei",
    "attrezzo": "Macchina",
+   "muscoli": { "Adduttori": 1 },
    "alias": [
     "Adduttori",
     "Adductor"
@@ -1251,6 +1395,7 @@
    "nome": "Sumo Squat",
    "gruppo": "Glutei",
    "attrezzo": "Manubri",
+   "muscoli": { "Glutei": 1, "Adduttori": 1, "Quadricipiti": 1 },
    "alias": [
     "Squat sumo"
    ]
@@ -1259,6 +1404,7 @@
    "nome": "Frog Pumps",
    "gruppo": "Glutei",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Glutei": 1, "Adduttori": 0.5 },
    "alias": [
     "Frog pump"
    ]
@@ -1267,6 +1413,7 @@
    "nome": "Standing Calf Raise",
    "gruppo": "Polpacci",
    "attrezzo": "Macchina",
+   "muscoli": { "Polpacci": 1 },
    "alias": [
     "Calf raise in piedi",
     "Polpacci in piedi",
@@ -1277,6 +1424,7 @@
    "nome": "Seated Calf Raise",
    "gruppo": "Polpacci",
    "attrezzo": "Macchina",
+   "muscoli": { "Polpacci": 1 },
    "alias": [
     "Calf raise da seduto",
     "Polpacci da seduto (soleo)",
@@ -1288,6 +1436,7 @@
    "nome": "Leg Press Calf Raise",
    "gruppo": "Polpacci",
    "attrezzo": "Macchina",
+   "muscoli": { "Polpacci": 1 },
    "alias": [
     "Calf alla pressa",
     "Polpacci alla pressa"
@@ -1297,6 +1446,7 @@
    "nome": "Single-Leg Calf Raise",
    "gruppo": "Polpacci",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Polpacci": 1 },
    "alias": [
     "Calf a una gamba"
    ]
@@ -1305,6 +1455,7 @@
    "nome": "Donkey Calf Raise",
    "gruppo": "Polpacci",
    "attrezzo": "Macchina",
+   "muscoli": { "Polpacci": 1 },
    "alias": [
     "Calf donkey"
    ]
@@ -1313,6 +1464,7 @@
    "nome": "Tibialis Raise",
    "gruppo": "Polpacci",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Tibiali": 1 },
    "alias": [
     "Sollevamento punte (tibiale)",
     "Tibiale",
@@ -1324,6 +1476,7 @@
    "nome": "Hollow Body Hold",
    "gruppo": "Core",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Addominali": 1 },
    "alias": [
     "Hollow body hold (barchetta)",
     "Barchetta",
@@ -1334,6 +1487,7 @@
    "nome": "Dead Bug",
    "gruppo": "Core",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Addominali": 1, "Obliqui": 0.5 },
    "alias": [
     "Dead bug"
    ]
@@ -1342,6 +1496,7 @@
    "nome": "Plank",
    "gruppo": "Core",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Addominali": 1, "Obliqui": 0.5 },
    "alias": [
     "Tavola"
    ]
@@ -1350,6 +1505,7 @@
    "nome": "Side Plank",
    "gruppo": "Core",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Obliqui": 1, "Addominali": 0.5 },
    "alias": [
     "Plank laterale"
    ]
@@ -1358,6 +1514,7 @@
    "nome": "Hanging Leg Raise",
    "gruppo": "Core",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Addominali": 1, "Avambracci": 0.5 },
    "alias": [
     "Sollevamento gambe alla sbarra",
     "Leg raise alla sbarra"
@@ -1367,6 +1524,7 @@
    "nome": "Hanging Knee Raise",
    "gruppo": "Core",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Addominali": 1, "Avambracci": 0.5 },
    "alias": [
     "Sollevamento ginocchia alla sbarra"
    ]
@@ -1375,6 +1533,7 @@
    "nome": "Lying Leg Raise",
    "gruppo": "Core",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Addominali": 1 },
    "alias": [
     "Sollevamento gambe a terra"
    ]
@@ -1383,6 +1542,7 @@
    "nome": "Cable Crunch",
    "gruppo": "Core",
    "attrezzo": "Cavi",
+   "muscoli": { "Addominali": 1 },
    "alias": [
     "Crunch al cavo"
    ]
@@ -1391,6 +1551,7 @@
    "nome": "Crunch",
    "gruppo": "Core",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Addominali": 1 },
    "alias": [
     "Addominali"
    ]
@@ -1399,6 +1560,7 @@
    "nome": "Machine Crunch",
    "gruppo": "Core",
    "attrezzo": "Macchina",
+   "muscoli": { "Addominali": 1 },
    "alias": [
     "Crunch alla macchina"
    ]
@@ -1407,6 +1569,7 @@
    "nome": "Ab Wheel Rollout",
    "gruppo": "Core",
    "attrezzo": "Ruota",
+   "muscoli": { "Addominali": 1, "Dorsali": 0.5 },
    "alias": [
     "Ab wheel",
     "Ruota addominali"
@@ -1416,6 +1579,7 @@
    "nome": "Pallof Press",
    "gruppo": "Core",
    "attrezzo": "Cavi",
+   "muscoli": { "Obliqui": 1, "Addominali": 0.5 },
    "alias": [
     "Pallof"
    ]
@@ -1424,6 +1588,7 @@
    "nome": "Russian Twist",
    "gruppo": "Core",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Obliqui": 1, "Addominali": 1 },
    "alias": [
     "Torsioni russe"
    ]
@@ -1432,6 +1597,7 @@
    "nome": "Cable Woodchopper",
    "gruppo": "Core",
    "attrezzo": "Cavi",
+   "muscoli": { "Obliqui": 1, "Addominali": 0.5 },
    "alias": [
     "Woodchop",
     "Taglialegna"
@@ -1441,6 +1607,7 @@
    "nome": "Bird Dog",
    "gruppo": "Core",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Lombari": 1, "Addominali": 0.5, "Glutei": 0.5 },
    "alias": [
     "Bird dog"
    ]
@@ -1449,6 +1616,7 @@
    "nome": "Decline Sit-ups",
    "gruppo": "Core",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Addominali": 1 },
    "alias": [
     "Sit-up declinato"
    ]
@@ -1457,6 +1625,7 @@
    "nome": "Dragon Flag",
    "gruppo": "Core",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Addominali": 1 },
    "alias": [
     "Dragon flag"
    ]
@@ -1465,6 +1634,7 @@
    "nome": "Mountain Climbers",
    "gruppo": "Core",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Addominali": 1, "Obliqui": 0.5 },
    "alias": [
     "Scalatori"
    ]
@@ -1473,6 +1643,7 @@
    "nome": "Farmer's Walk",
    "gruppo": "Core",
    "attrezzo": "Manubri",
+   "muscoli": { "Avambracci": 1, "Trapezio alto": 1, "Addominali": 1, "Obliqui": 0.5 },
    "alias": [
     "Camminata del contadino",
     "Farmer walk"
@@ -1482,6 +1653,7 @@
    "nome": "Suitcase Carry",
    "gruppo": "Core",
    "attrezzo": "Manubri",
+   "muscoli": { "Obliqui": 1, "Avambracci": 1, "Addominali": 0.5, "Trapezio alto": 0.5 },
    "alias": [
     "Suitcase carry"
    ]
@@ -1490,6 +1662,7 @@
    "nome": "Wrist Curl",
    "gruppo": "Avambracci",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Avambracci": 1 },
    "alias": [
     "Curl polsi",
     "Wrist curl"
@@ -1499,6 +1672,7 @@
    "nome": "Reverse Wrist Curl",
    "gruppo": "Avambracci",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Avambracci": 1 },
    "alias": [
     "Curl polsi inverso"
    ]
@@ -1507,6 +1681,7 @@
    "nome": "Dead Hang",
    "gruppo": "Avambracci",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Avambracci": 1, "Dorsali": 0.5 },
    "alias": [
     "Sospensione alla sbarra",
     "Hang"
@@ -1516,6 +1691,7 @@
    "nome": "Plate Pinch",
    "gruppo": "Avambracci",
    "attrezzo": "Disco",
+   "muscoli": { "Avambracci": 1 },
    "alias": [
     "Pinch con dischi"
    ]
@@ -1524,6 +1700,7 @@
    "nome": "Conventional Deadlift",
    "gruppo": "Corpo intero",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Femorali": 1, "Glutei": 1, "Lombari": 1, "Quadricipiti": 0.5, "Alta schiena": 0.5, "Trapezio alto": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Stacco",
     "Stacco da terra",
@@ -1534,6 +1711,7 @@
    "nome": "Sumo Deadlift",
    "gruppo": "Corpo intero",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Glutei": 1, "Quadricipiti": 1, "Adduttori": 1, "Femorali": 0.5, "Lombari": 0.5, "Trapezio alto": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Stacco sumo"
    ]
@@ -1542,6 +1720,7 @@
    "nome": "Trap Bar Deadlift",
    "gruppo": "Corpo intero",
    "attrezzo": "Trap bar",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 1, "Femorali": 0.5, "Lombari": 0.5, "Trapezio alto": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Stacco con trap bar",
     "Stacco esagonale"
@@ -1551,6 +1730,7 @@
    "nome": "Power Clean",
    "gruppo": "Corpo intero",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Glutei": 1, "Trapezio alto": 1, "Quadricipiti": 0.5, "Femorali": 0.5, "Lombari": 0.5, "Alta schiena": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Clean",
     "Power clean"
@@ -1560,6 +1740,7 @@
    "nome": "Kettlebell Swing",
    "gruppo": "Corpo intero",
    "attrezzo": "Kettlebell",
+   "muscoli": { "Glutei": 1, "Femorali": 1, "Lombari": 0.5, "Avambracci": 0.5 },
    "alias": [
     "Swing",
     "Swing kettlebell"
@@ -1569,6 +1750,7 @@
    "nome": "Turkish Get-up",
    "gruppo": "Corpo intero",
    "attrezzo": "Kettlebell",
+   "muscoli": { "Deltoidi anteriori": 1, "Addominali": 1, "Obliqui": 0.5, "Glutei": 0.5, "Quadricipiti": 0.5 },
    "alias": [
     "Turkish get up"
    ]
@@ -1577,6 +1759,7 @@
    "nome": "Burpees",
    "gruppo": "Corpo intero",
    "attrezzo": "Corpo libero",
+   "muscoli": { "Quadricipiti": 1, "Petto basso": 0.5, "Tricipiti": 0.5, "Deltoidi anteriori": 0.5, "Addominali": 0.5 },
    "alias": [
     "Burpee"
    ]
@@ -1585,6 +1768,7 @@
    "nome": "Thrusters",
    "gruppo": "Corpo intero",
    "attrezzo": "Bilanciere",
+   "muscoli": { "Quadricipiti": 1, "Deltoidi anteriori": 1, "Glutei": 0.5, "Tricipiti": 0.5, "Deltoidi laterali": 0.5 },
    "alias": [
     "Thruster"
    ]
@@ -1593,6 +1777,7 @@
    "nome": "Sled Push",
    "gruppo": "Corpo intero",
    "attrezzo": "Slitta",
+   "muscoli": { "Quadricipiti": 1, "Glutei": 1, "Polpacci": 0.5 },
    "alias": [
     "Spinta slitta"
    ]
@@ -1601,6 +1786,7 @@
    "nome": "Battle Ropes",
    "gruppo": "Corpo intero",
    "attrezzo": "Corde",
+   "muscoli": { "Deltoidi anteriori": 1, "Deltoidi laterali": 0.5, "Avambracci": 0.5, "Addominali": 0.5 },
    "alias": [
     "Corde ondulatorie"
    ]
