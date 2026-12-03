@@ -387,8 +387,9 @@
 
   // ---------- Stima dei carichi (motore.js) ----------
   // Dopo tre sedute con un esercizio il consiglio non viene piu' dalla regola qui sopra ma da una stima della
-  // forza, fatta sulle stesse sedute da cui arriva "Ultima volta" (quelle della scheda; tutte, nella Giornaliera)
-  // e corretta dopo ogni serie fatta oggi e dopo gli esercizi che nella scheda vengono prima.
+  // forza, fatta su tutte le schede in cui c'e' quell'esercizio. Ogni scheda e' misurata sul suo carico solito,
+  // cosi' 60 kg e 110 kg restano i chili di quella scheda. Si corregge dopo ogni serie fatta oggi e dopo gli
+  // esercizi che nella scheda vengono prima.
   // A corpo libero i kg segnati sono solo la zavorra, non il carico vero: li' restano le regole.
   // I muscoli stanno nel catalogo e non si mostrano: servono solo a dire quanto due esercizi si somigliano.
   function serieDa(e) {
@@ -402,7 +403,7 @@
     const storia = [];
     sessioni.forEach((s) => {
       const data = Date.parse(s.data);
-      if ((!scheda.libera && s.scheda !== scheda.id) || s.id === escludi || !Array.isArray(s.esercizi) || !Number.isFinite(data)) return;
+      if (s.id === escludi || !Array.isArray(s.esercizi) || !Number.isFinite(data)) return;
       const i = s.esercizi.findIndex((x) => stessoEsercizio(x, ex));
       const e = i >= 0 ? s.esercizi[i] : null;
       if (!e || !Array.isArray(e.serie) || !e.serie.length) return;
@@ -411,9 +412,25 @@
       const prima = s.esercizi.slice(0, i).filter((x) => Array.isArray(x.serie)).map((x) => ({
         muscoli: muscoliDi(x.nome), serie: x.serie.filter((r) => num(r.reps) >= 1).length
       }));
-      storia.push({ data, serie: serieDa(e), prima });
+      storia.push({ data, schedaId: s.scheda, serie: serieDa(e), prima });
     });
-    return storia.sort((a, b) => a.data - b.data);
+    storia.sort((a, b) => a.data - b.data);
+    // Il carico solito di una scheda e' il piu' alto dell'ultima seduta, e vale per tutto il suo storico:
+    // cosi' una salita di carico si vede, e 60 kg non vengono letti come una giornata scarsa rispetto a 110.
+    const soliti = new Map();
+    storia.forEach((s) => {
+      const kg = s.serie.reduce((m, x) => (x && x.kg > m ? x.kg : m), 0);
+      if (!(kg > 0)) return;
+      const prec = soliti.get(s.schedaId);
+      if (!prec || s.data >= prec.data) soliti.set(s.schedaId, kg);
+    });
+    storia.forEach((s) => { const kg = soliti.get(s.schedaId); if (kg > 0) s.solito = kg; });
+    return storia;
+  }
+  // L'ultima seduta di questo esercizio in questa scheda: i chili da consigliare partono da li'.
+  function ultimeDi(storia, scheda) {
+    const mie = storia.filter((s) => s.schedaId === scheda.id);
+    return mie.length ? mie[mie.length - 1] : null;
   }
   // Gli esercizi che oggi vengono prima di questo, nell'ordine della scheda (piu' quelli aggiunti a mano).
   function primaOggi(scheda, ex) {
@@ -427,24 +444,27 @@
       };
       if (!conStima(v.ex)) return voce;
       const storia = storiaDi(scheda, v.ex);
-      if (!storia.length) return voce;
-      return Object.assign(voce, { storia, intervallo: intervalliReps(v.ex), riferimento: storia[storia.length - 1].serie });
+      const ultima = ultimeDi(storia, scheda);
+      if (!ultima) return voce;
+      return Object.assign(voce, { storia, intervallo: intervalliReps(v.ex), riferimento: ultima.serie, solito: ultima.solito });
     });
   }
   const conStima = (ex) => !!Motore && !!intervalliReps(ex) && (trova(ex.nome) || {}).attrezzo !== 'Corpo libero';
   function stima(scheda, ex, righe) {
     if (!conStima(ex)) return null;
     const storia = storiaDi(scheda, ex);
-    if (!storia.length) return null;
+    const ultima = ultimeDi(storia, scheda);
+    if (!ultima) return null;
     return Motore.consiglia({
       storia,
       intervallo: intervalliReps(ex),
       passo: (kg) => passoCarico(ex, kg),
-      riferimento: storia[storia.length - 1].serie,
+      riferimento: ultima.serie,
       righe: righe.map((r) => ({ kg: num(r.kg), reps: num(r.reps), fatta: !!r.fatta })),
       ora: Date.now(),
       muscoli: muscoliDi(ex.nome),
-      prima: primaOggi(scheda, ex)
+      prima: primaOggi(scheda, ex),
+      solito: ultima.solito
     });
   }
   // Il consiglio per le serie che restano: dalla stima quando c'e', altrimenti dalle regole.
@@ -475,21 +495,30 @@
       s.esercizi.forEach((e) => {
         if (!Array.isArray(e.serie) || !e.serie.length) return;
         const voce = trova(e.nome) || {};
+        const nome = voce.nome || e.nome;
         const inScheda = scheda.esercizi.find((x) => stessoEsercizio(x, e) || stessoEsercizio(e, x));
         const intervallo = voce.attrezzo === 'Corpo libero' ? null : intervalliReps(inScheda || {});
-        esercizi.push({ chiave: norm(e.nome), muscoli: voce.muscoli || null, serie: serieDa(e), intervallo: intervallo || undefined });
+        esercizi.push({ chiave: norm(nome), muscoli: voce.muscoli || null, serie: serieDa(e), intervallo: intervallo || undefined });
       });
       if (esercizi.length) sedute.push({ data, esercizi });
     });
+    const soliti = new Map();
+    sedute.forEach((sed) => sed.esercizi.forEach((e) => {
+      const kg = e.serie.reduce((m, x) => (x && x.kg > m ? x.kg : m), 0);
+      if (!(kg > 0)) return;
+      const prec = soliti.get(e.chiave);
+      if (!prec || sed.data >= prec.data) soliti.set(e.chiave, kg);
+    }));
+    sedute.forEach((sed) => sed.esercizi.forEach((e) => { const kg = soliti.get(e.chiave); if (kg > 0) e.solito = kg; }));
     return sedute;
   }
   // Quanto ci prende la stima sullo storico delle schede: errore medio in reps per serie,
   // con e senza gli esercizi fatti prima, accanto a chi si aspetta le reps dell'ultima volta.
   function provaStima() {
     let n = 0, errStima = 0, errSola = 0, errUltima = 0;
-    schede.forEach((s) => {
-      Motore.verifica(seduteStima(s)).forEach((e) => { n++; errStima += e.stima; errSola += e.sola; errUltima += e.ultimaVolta; });
-    });
+    const tutte = [];
+    schede.forEach((s) => { if (!s.libera) seduteStima(s).forEach((x) => tutte.push(x)); });
+    Motore.verifica(tutte).forEach((e) => { n++; errStima += e.stima; errSola += e.sola; errUltima += e.ultimaVolta; });
     return n ? { n, stima: errStima / n, sola: errSola / n, ultima: errUltima / n } : null;
   }
 
@@ -566,7 +595,7 @@
   // Range di reps di partenza per un esercizio nuovo (serve al tracker per consigliare quando alzare).
   function repsPredefinite(c) {
     if (c.gruppo === 'Cardio') return '';
-    if (/plank|hold|hang|wall sit|carry|walk|battle/i.test(c.nome)) return '30"';
+    if (/tavola|tenuta|sospensione|sedia al muro|camminata|corde ondulatorie/i.test(c.nome)) return '30"';
     return '8-12';
   }
 
@@ -2212,6 +2241,21 @@
     if (mq.addEventListener) mq.addEventListener('change', () => { if (tema === 'auto') applicaTema(); });
   }
 
+  // Le schede salvate sul telefono possono avere ancora il nome inglese. Si passa all'italiano del catalogo,
+  // e il nome vecchio resta negli alias: le sedute gia' segnate si ritrovano. Una volta sola, poi i nomi coincidono.
+  function rinominaSchede() {
+    let cambiato = false;
+    schede.forEach((sc) => (sc.esercizi || []).forEach((ex) => {
+      const c = trova(ex.nome);
+      if (!c || c.nome === ex.nome || c.gruppo === 'Altri') return;
+      const vecchio = ex.nome;
+      ex.nome = c.nome;
+      ex.alias = [vecchio].concat(ex.alias || []).filter((x, i, a) => x && x !== c.nome && a.indexOf(x) === i);
+      cambiato = true;
+    }));
+    if (cambiato) scrivi(K.schedeUtente, schede);
+  }
+
   // ---------- Avvio ----------
   applicaTema();
   async function avvio() {
@@ -2222,6 +2266,7 @@
       const u = leggi(K.schedeUtente, null);
       try { validaSchede({ schede: u }); if (u.length <= MAX_SCHEDE) schede = u; } catch (e) { /* si usano quelle originali */ }
       await caricaCatalogo();
+      rinominaSchede();
     } catch (e) {
       main.innerHTML = '<div class="errore" role="alert"><p>Non riesco a caricare le schede (' + esc(e.message) +
         '). Apri l\'app una volta con internet attivo.</p><button type="button" class="btn btn-tonale" data-az="riprova">Riprova</button></div>';

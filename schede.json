@@ -1,428 +1,440 @@
 {
-  "schede": [
+ "schede": [
+  {
+   "id": "upper",
+   "nome": "Upper",
+   "nota": "",
+   "esercizi": [
     {
-      "id": "upper",
-      "nome": "Upper",
-      "nota": "",
-      "esercizi": [
-        {
-          "nome": "Pull-ups",
-          "serie": 3,
-          "reps": "6-10",
-          "nota": "poi zavorrate · ultima volta a corpo libero",
-          "ultimo": [],
-          "ultimoReps": [
-            8,
-            6,
-            7
-          ],
-          "alias": [
-            "Trazioni"
-          ]
-        },
-        {
-          "nome": "Incline Dumbbell Press",
-          "serie": 4,
-          "reps": "2x7-9 + 1x10-12",
-          "nota": "",
-          "ultimo": [
-            28,
-            28,
-            28,
-            22
-          ],
-          "alias": [
-            "Panca inclinata con manubri",
-            "Panca inclinata manubri"
-          ]
-        },
-        {
-          "nome": "Pec Deck Fly",
-          "serie": 2,
-          "reps": "8-12",
-          "nota": "fermo 2\" in allungamento",
-          "ultimo": [
-            40,
-            45
-          ],
-          "alias": [
-            "Pec deck",
-            "Pec fly"
-          ]
-        },
-        {
-          "nome": "Machine Row",
-          "serie": 3,
-          "reps": "8-10",
-          "nota": "poi si passa al bilanciere",
-          "ultimo": [
-            65,
-            65,
-            65
-          ],
-          "alias": [
-            "Rematore alla macchina",
-            "Rematore macchina/bilanciere"
-          ]
-        },
-        {
-          "nome": "Straight-Arm Pulldown",
-          "serie": 2,
-          "reps": "10-15",
-          "nota": "",
-          "ultimo": [
-            20,
-            20
-          ],
-          "alias": [
-            "Pulldown a braccia tese",
-            "Pull down"
-          ]
-        },
-        {
-          "nome": "Chest-Supported Lateral Raise",
-          "serie": 3,
-          "reps": "10-12",
-          "nota": "",
-          "ultimo": [
-            8,
-            8,
-            8
-          ],
-          "alias": [
-            "Alzate laterali con manubri su panca",
-            "Alzate laterali su panca"
-          ]
-        },
-        {
-          "nome": "Cable Rear Delt Fly",
-          "serie": 2,
-          "reps": "12",
-          "nota": "",
-          "ultimo": [
-            5,
-            6
-          ],
-          "alias": [
-            "Alzate posteriori al cavo",
-            "Rear delt al cavo"
-          ]
-        },
-        {
-          "nome": "Seated Dumbbell Curl",
-          "serie": 3,
-          "reps": "9-11",
-          "nota": "pesanti",
-          "ultimo": [
-            10,
-            10,
-            10
-          ],
-          "alias": [
-            "Curl con manubri da seduto",
-            "Curl seduto"
-          ]
-        },
-        {
-          "nome": "Single-Arm Cable Pushdown",
-          "serie": 3,
-          "reps": "10",
-          "nota": "",
-          "ultimo": [
-            7.5,
-            7.5,
-            7.5
-          ],
-          "alias": [
-            "Push down a un braccio al cavo",
-            "Tricipiti singoli al cavo"
-          ]
-        }
-      ]
+     "nome": "Trazioni alla sbarra",
+     "serie": 3,
+     "reps": "6-10",
+     "nota": "poi zavorrate · ultima volta a corpo libero",
+     "ultimo": [],
+     "ultimoReps": [
+      8,
+      6,
+      7
+     ],
+     "alias": [
+      "Pull-ups",
+      "Trazioni"
+     ]
     },
     {
-      "id": "fullbody",
-      "nome": "Full body",
-      "nota": "",
-      "esercizi": [
-        {
-          "nome": "Chest-Supported Cable Lateral Raise",
-          "serie": 3,
-          "reps": "10-12",
-          "nota": "",
-          "ultimo": [
-            9,
-            9,
-            9
-          ],
-          "alias": [
-            "Alzate laterali al cavo su panca",
-            "Alzate laterali ai cavi su panca"
-          ]
-        },
-        {
-          "nome": "Barbell Bench Press",
-          "serie": 4,
-          "reps": "2-3x5-8 + 1x9-11",
-          "nota": "",
-          "ultimo": [
-            55,
-            60,
-            60,
-            50
-          ],
-          "alias": [
-            "Panca piana con bilanciere",
-            "Panca piana bilanciere"
-          ]
-        },
-        {
-          "nome": "Neutral-Grip Lat Pulldown",
-          "serie": 3,
-          "reps": "2x7-9 + 1x10-12",
-          "nota": "",
-          "ultimo": [
-            70,
-            70,
-            60
-          ],
-          "alias": [
-            "Lat machine presa neutra"
-          ]
-        },
-        {
-          "nome": "Iliac Pulldown",
-          "serie": 2,
-          "reps": "10-12",
-          "nota": "",
-          "ultimo": [
-            25,
-            25
-          ],
-          "alias": [
-            "Iliac pulldown",
-            "Iliac pull down"
-          ]
-        },
-        {
-          "nome": "Shoulder Press",
-          "serie": 3,
-          "reps": "2x7-9 + 1x10-12",
-          "nota": "dead stop ultima serie",
-          "ultimo": [
-            32.5,
-            32.5,
-            25
-          ],
-          "alias": [
-            "Shoulder press"
-          ]
-        },
-        {
-          "nome": "Seated Low Cable Fly",
-          "serie": 2,
-          "reps": "12",
-          "nota": "",
-          "ultimo": [
-            15,
-            15
-          ],
-          "alias": [
-            "Croci ai cavi dal basso da seduto",
-            "Croci basse da seduto"
-          ]
-        },
-        {
-          "nome": "Leg Press",
-          "serie": 2,
-          "reps": "8",
-          "nota": "RIR 3; togliere da martedì 24/11",
-          "ultimo": [
-            60,
-            60
-          ],
-          "alias": [
-            "Leg press",
-            "Pressa"
-          ]
-        },
-        {
-          "nome": "Concentration Curl",
-          "serie": 3,
-          "reps": "8-12",
-          "nota": "",
-          "ultimo": [
-            10,
-            10,
-            10
-          ],
-          "alias": [
-            "Curl di concentrazione",
-            "Curl singolo su panca"
-          ]
-        },
-        {
-          "nome": "Single-Arm Cable Pushdown",
-          "serie": 3,
-          "reps": "8-12",
-          "nota": "",
-          "ultimo": [
-            20,
-            20,
-            20
-          ],
-          "alias": [
-            "Push down a un braccio al cavo",
-            "Tricipiti singoli al cavo"
-          ]
-        }
-      ]
+     "nome": "Panca inclinata con manubri",
+     "serie": 4,
+     "reps": "2x7-9 + 1x10-12",
+     "nota": "",
+     "ultimo": [
+      28,
+      28,
+      28,
+      22
+     ],
+     "alias": [
+      "Incline Dumbbell Press",
+      "Panca inclinata manubri"
+     ]
     },
     {
-      "id": "gambe",
-      "nome": "Lower",
-      "nota": "Mobilità iniziale sottintesa. Versione gara. Sempre 2-3 ripetizioni di margine, mai a cedimento. Lun 23 = richiamo ridotto, poi niente gambe fino al 29.",
-      "esercizi": [
-        {
-          "nome": "Hollow Body Hold",
-          "serie": 2,
-          "reps": "30\"",
-          "nota": "tenuta isometrica",
-          "ultimo": [],
-          "alias": [
-            "Hollow body hold (barchetta)",
-            "Barchetta"
-          ]
-        },
-        {
-          "nome": "Dead Bug",
-          "serie": 2,
-          "reps": "12 per lato",
-          "nota": "",
-          "ultimo": [],
-          "alias": [
-            "Dead bug"
-          ]
-        },
-        {
-          "nome": "Leg Press",
-          "serie": 3,
-          "reps": "8",
-          "nota": "~110 kg, senza fermo. Richiamo 23/11: 2x8 a ~100",
-          "ultimo": [
-            110,
-            110,
-            110
-          ],
-          "alias": [
-            "Leg press",
-            "Pressa"
-          ]
-        },
-        {
-          "nome": "Leg Extension",
-          "serie": 2,
-          "reps": "10",
-          "nota": "~40. Tolta nel richiamo",
-          "ultimo": [
-            40,
-            40
-          ],
-          "alias": [
-            "Leg extension"
-          ]
-        },
-        {
-          "nome": "Lying Leg Curl",
-          "serie": 2,
-          "reps": "10",
-          "nota": "~35",
-          "ultimo": [
-            35,
-            35
-          ],
-          "alias": [
-            "Leg curl sdraiato"
-          ]
-        },
-        {
-          "nome": "Dumbbell Romanian Deadlift",
-          "serie": 2,
-          "reps": "8",
-          "nota": "~40, senza fermo. Tolto nel richiamo",
-          "ultimo": [
-            40,
-            40
-          ],
-          "alias": [
-            "Stacco rumeno con manubri",
-            "RDL manubri"
-          ]
-        },
-        {
-          "nome": "Standing Calf Raise",
-          "serie": 3,
-          "reps": "12",
-          "nota": "2\" su, 2\" giù. Richiamo: 2x12",
-          "ultimo": [],
-          "alias": [
-            "Calf raise in piedi",
-            "Polpacci in piedi"
-          ]
-        },
-        {
-          "nome": "Seated Calf Raise",
-          "serie": 3,
-          "reps": "15",
-          "nota": "Richiamo: 2x15",
-          "ultimo": [],
-          "alias": [
-            "Calf raise da seduto",
-            "Polpacci da seduto (soleo)"
-          ]
-        },
-        {
-          "nome": "Tibialis Raise",
-          "serie": 2,
-          "reps": "15",
-          "nota": "corpo libero",
-          "ultimo": [],
-          "alias": [
-            "Tibialis raise",
-            "Sollevamento punte (tibiale)"
-          ]
-        },
-        {
-          "nome": "Seated Dumbbell Curl",
-          "serie": 3,
-          "reps": "9-11",
-          "nota": "",
-          "ultimo": [
-            12,
-            12,
-            12
-          ],
-          "alias": [
-            "Curl con manubri da seduto",
-            "Bicipiti seduto su panca"
-          ]
-        },
-        {
-          "nome": "Rope Pushdown",
-          "serie": 3,
-          "reps": "9-11",
-          "nota": "",
-          "ultimo": [
-            9.5,
-            9.5,
-            9.5
-          ],
-          "alias": [
-            "Push down con corda",
-            "Push down corda"
-          ]
-        }
-      ]
+     "nome": "Croci alla macchina",
+     "serie": 2,
+     "reps": "8-12",
+     "nota": "fermo 2\" in allungamento",
+     "ultimo": [
+      40,
+      45
+     ],
+     "alias": [
+      "Pec Deck Fly",
+      "Pec deck",
+      "Pec fly"
+     ]
+    },
+    {
+     "nome": "Rematore alla macchina",
+     "serie": 3,
+     "reps": "8-10",
+     "nota": "poi si passa al bilanciere",
+     "ultimo": [
+      65,
+      65,
+      65
+     ],
+     "alias": [
+      "Machine Row",
+      "Rematore macchina/bilanciere"
+     ]
+    },
+    {
+     "nome": "Pulldown a braccia tese",
+     "serie": 2,
+     "reps": "10-15",
+     "nota": "",
+     "ultimo": [
+      20,
+      20
+     ],
+     "alias": [
+      "Straight-Arm Pulldown",
+      "Pull down"
+     ]
+    },
+    {
+     "nome": "Alzate laterali su panca",
+     "serie": 3,
+     "reps": "10-12",
+     "nota": "",
+     "ultimo": [
+      8,
+      8,
+      8
+     ],
+     "alias": [
+      "Chest-Supported Lateral Raise",
+      "Alzate laterali con manubri su panca"
+     ]
+    },
+    {
+     "nome": "Alzate posteriori al cavo",
+     "serie": 2,
+     "reps": "12",
+     "nota": "",
+     "ultimo": [
+      5,
+      6
+     ],
+     "alias": [
+      "Cable Rear Delt Fly",
+      "Rear delt al cavo"
+     ]
+    },
+    {
+     "nome": "Curl con manubri da seduto",
+     "serie": 3,
+     "reps": "9-11",
+     "nota": "pesanti",
+     "ultimo": [
+      10,
+      10,
+      10
+     ],
+     "alias": [
+      "Seated Dumbbell Curl",
+      "Curl seduto"
+     ]
+    },
+    {
+     "nome": "Push down a un braccio",
+     "serie": 3,
+     "reps": "10",
+     "nota": "",
+     "ultimo": [
+      7.5,
+      7.5,
+      7.5
+     ],
+     "alias": [
+      "Single-Arm Cable Pushdown",
+      "Push down a un braccio al cavo",
+      "Tricipiti singoli al cavo"
+     ]
     }
-  ]
+   ]
+  },
+  {
+   "id": "fullbody",
+   "nome": "Full body",
+   "nota": "",
+   "esercizi": [
+    {
+     "nome": "Alzate laterali al cavo su panca",
+     "serie": 3,
+     "reps": "10-12",
+     "nota": "",
+     "ultimo": [
+      9,
+      9,
+      9
+     ],
+     "alias": [
+      "Chest-Supported Cable Lateral Raise",
+      "Alzate laterali ai cavi su panca"
+     ]
+    },
+    {
+     "nome": "Panca piana con bilanciere",
+     "serie": 4,
+     "reps": "2-3x5-8 + 1x9-11",
+     "nota": "",
+     "ultimo": [
+      55,
+      60,
+      60,
+      50
+     ],
+     "alias": [
+      "Barbell Bench Press",
+      "Panca piana bilanciere"
+     ]
+    },
+    {
+     "nome": "Lat machine presa neutra",
+     "serie": 3,
+     "reps": "2x7-9 + 1x10-12",
+     "nota": "",
+     "ultimo": [
+      70,
+      70,
+      60
+     ],
+     "alias": [
+      "Neutral-Grip Lat Pulldown"
+     ]
+    },
+    {
+     "nome": "Pulldown iliaco",
+     "serie": 2,
+     "reps": "10-12",
+     "nota": "",
+     "ultimo": [
+      25,
+      25
+     ],
+     "alias": [
+      "Iliac Pulldown",
+      "Iliac pulldown",
+      "Iliac pull down"
+     ]
+    },
+    {
+     "nome": "Lento avanti con manubri",
+     "serie": 3,
+     "reps": "2x7-9 + 1x10-12",
+     "nota": "dead stop ultima serie",
+     "ultimo": [
+      32.5,
+      32.5,
+      25
+     ],
+     "alias": [
+      "Shoulder Press",
+      "Shoulder press"
+     ]
+    },
+    {
+     "nome": "Croci ai cavi dal basso da seduto",
+     "serie": 2,
+     "reps": "12",
+     "nota": "",
+     "ultimo": [
+      15,
+      15
+     ],
+     "alias": [
+      "Seated Low Cable Fly",
+      "Croci basse da seduto"
+     ]
+    },
+    {
+     "nome": "Pressa",
+     "serie": 2,
+     "reps": "8",
+     "nota": "RIR 3; togliere da martedì 24/11",
+     "ultimo": [
+      60,
+      60
+     ],
+     "alias": [
+      "Leg Press",
+      "Leg press"
+     ]
+    },
+    {
+     "nome": "Curl di concentrazione",
+     "serie": 3,
+     "reps": "8-12",
+     "nota": "",
+     "ultimo": [
+      10,
+      10,
+      10
+     ],
+     "alias": [
+      "Concentration Curl",
+      "Curl singolo su panca"
+     ]
+    },
+    {
+     "nome": "Push down a un braccio",
+     "serie": 3,
+     "reps": "8-12",
+     "nota": "",
+     "ultimo": [
+      20,
+      20,
+      20
+     ],
+     "alias": [
+      "Single-Arm Cable Pushdown",
+      "Push down a un braccio al cavo",
+      "Tricipiti singoli al cavo"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gambe",
+   "nome": "Lower",
+   "nota": "Mobilità iniziale sottintesa. Versione gara. Sempre 2-3 ripetizioni di margine, mai a cedimento. Lun 23 = richiamo ridotto, poi niente gambe fino al 29.",
+   "esercizi": [
+    {
+     "nome": "Tenuta a barchetta",
+     "serie": 2,
+     "reps": "30\"",
+     "nota": "tenuta isometrica",
+     "ultimo": [],
+     "alias": [
+      "Hollow Body Hold",
+      "Hollow body hold (barchetta)",
+      "Barchetta"
+     ]
+    },
+    {
+     "nome": "Insetto morto",
+     "serie": 2,
+     "reps": "12 per lato",
+     "nota": "",
+     "ultimo": [],
+     "alias": [
+      "Dead Bug",
+      "Dead bug"
+     ]
+    },
+    {
+     "nome": "Pressa",
+     "serie": 3,
+     "reps": "8",
+     "nota": "~110 kg, senza fermo. Richiamo 23/11: 2x8 a ~100",
+     "ultimo": [
+      110,
+      110,
+      110
+     ],
+     "alias": [
+      "Leg Press",
+      "Leg press"
+     ]
+    },
+    {
+     "nome": "Estensioni gambe",
+     "serie": 2,
+     "reps": "10",
+     "nota": "~40. Tolta nel richiamo",
+     "ultimo": [
+      40,
+      40
+     ],
+     "alias": [
+      "Leg Extension",
+      "Leg extension"
+     ]
+    },
+    {
+     "nome": "Curl dei femorali da sdraiato",
+     "serie": 2,
+     "reps": "10",
+     "nota": "~35",
+     "ultimo": [
+      35,
+      35
+     ],
+     "alias": [
+      "Lying Leg Curl",
+      "Leg curl sdraiato"
+     ]
+    },
+    {
+     "nome": "Stacco rumeno con manubri",
+     "serie": 2,
+     "reps": "8",
+     "nota": "~40, senza fermo. Tolto nel richiamo",
+     "ultimo": [
+      40,
+      40
+     ],
+     "alias": [
+      "Dumbbell Romanian Deadlift",
+      "RDL manubri"
+     ]
+    },
+    {
+     "nome": "Polpacci in piedi",
+     "serie": 3,
+     "reps": "12",
+     "nota": "2\" su, 2\" giù. Richiamo: 2x12",
+     "ultimo": [],
+     "alias": [
+      "Standing Calf Raise",
+      "Calf raise in piedi"
+     ]
+    },
+    {
+     "nome": "Polpacci da seduto",
+     "serie": 3,
+     "reps": "15",
+     "nota": "Richiamo: 2x15",
+     "ultimo": [],
+     "alias": [
+      "Seated Calf Raise",
+      "Calf raise da seduto",
+      "Polpacci da seduto (soleo)"
+     ]
+    },
+    {
+     "nome": "Sollevamento del tibiale",
+     "serie": 2,
+     "reps": "15",
+     "nota": "corpo libero",
+     "ultimo": [],
+     "alias": [
+      "Tibialis Raise",
+      "Tibialis raise",
+      "Sollevamento punte (tibiale)"
+     ]
+    },
+    {
+     "nome": "Curl con manubri da seduto",
+     "serie": 3,
+     "reps": "9-11",
+     "nota": "",
+     "ultimo": [
+      12,
+      12,
+      12
+     ],
+     "alias": [
+      "Seated Dumbbell Curl",
+      "Bicipiti seduto su panca"
+     ]
+    },
+    {
+     "nome": "Push down con corda",
+     "serie": 3,
+     "reps": "9-11",
+     "nota": "",
+     "ultimo": [
+      9.5,
+      9.5,
+      9.5
+     ],
+     "alias": [
+      "Rope Pushdown",
+      "Push down corda"
+     ]
+    }
+   ]
+  }
+ ]
 }
