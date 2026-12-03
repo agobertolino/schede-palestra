@@ -50,7 +50,7 @@ test('la mappa dei muscoli copre il catalogo e resta nel vocabolario', () => {
   });
 });
 
-const DI = (nome) => catalogo.esercizi.find((e) => e.nome === nome).muscoli;
+const DI = (nome) => catalogo.esercizi.find((e) => e.nome === nome || (e.alias || []).includes(nome)).muscoli;
 test('la sovrapposizione vale 1 per lo stesso esercizio, 0 senza muscoli in comune', () => {
   const panca = DI('Barbell Bench Press'), inclinata = DI('Incline Dumbbell Press'), spinta = DI('Rope Pushdown'), gambe = DI('Leg Extension');
   assert.ok(Math.abs(Motore.sovrapposizione(panca, panca) - 1) < 1e-9);
@@ -442,4 +442,62 @@ test('saltare un esercizio che usa gli stessi muscoli alza le reps attese', () =
   // La prima serie della panca non e' fatta: si confronta "le croci sono da fare" con "le croci sono fatte".
   const previste = Motore.consiglia(r);
   assert.ok(salta.reps[0] >= previste.reps[0], salta.reps + ' contro ' + previste.reps);
+});
+
+test('28 per 5 e 22 per 11 sono vicini, e il consiglio della serie leggera non sale a 17', () => {
+  const diff = Math.abs(Motore.normalizza(28, 5, 28) - Motore.normalizza(22, 11, 28));
+  assert.ok(diff < 0.12, 'scarto ' + diff);
+  const intervallo = (j) => (j < 3 ? [7, 9] : [10, 12]);
+  const passate = storia(Array.from({ length: 6 }, () => [[28, 28, 28, 22], [9, 8, 8, 11]])).map((s) => Object.assign(s, { solito: 28 }));
+  const c = Motore.consiglia(Object.assign(richiesta(passate, intervallo, PASSO.manubri), { solito: 28 }));
+  assert.equal(c.piano[3].kg, 22);
+  assert.ok(c.piano[3].reps >= 10 && c.piano[3].reps <= 13, 'reps ' + c.piano[3].reps);
+  assert.equal(c.piano[0].kg, 28);
+});
+
+test('sedute buone a 110 kg alzano il consiglio dei 60 della stessa percentuale', () => {
+  const mezzo = (x) => Math.round(x * 2) / 2;
+  const passo = (kg) => mezzo(kg * 0.05);
+  const mk = (kg, reps, solito, n, shift) => Array.from({ length: n }, (_, i) => ({
+    data: INIZIO + ((shift || 0) + i * 4) * GIORNO,
+    serie: serie(kg, reps),
+    solito
+  }));
+  const tutte = mk([110, 110, 110], [8, 8, 8], 110, 3)
+    .concat(mk([60, 60], [8, 8], 60, 4, 1))
+    .concat(mk([110, 110, 110], [12, 12, 12], 110, 5, 20))
+    .sort((a, b) => a.data - b.data);
+  const rng = sempre(8, 10);
+  const chiedi = (rif, solito, storia, ora) => Motore.consiglia({
+    storia, intervallo: rng, passo, riferimento: rif, solito, ora,
+    righe: rif.map((x) => ({ kg: x.kg, reps: x.reps, fatta: false }))
+  });
+  const fine = tutte[tutte.length - 1].data;
+  const ora = fine + 4 * GIORNO;
+  const alto = chiedi([{ kg: 110, reps: 12 }, { kg: 110, reps: 12 }, { kg: 110, reps: 12 }], 110, tutte, ora);
+  const basso = chiedi([{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }], 60, tutte, ora);
+  assert.ok(Math.abs(alto.kg / 110 - basso.kg / 60) < 0.02, alto.kg + ' e ' + basso.kg);
+  assert.ok(basso.kg < 80, 'i 60 non diventano ' + basso.kg);
+  assert.ok(alto.kg > 110 && basso.kg > 60);
+  const dopo = tutte.concat([{ data: ora, serie: serie(60, [4, 4]), solito: 60 }]);
+  const fermo = chiedi([{ kg: 110, reps: 12 }, { kg: 110, reps: 12 }, { kg: 110, reps: 12 }], 110, dopo, ora + 4 * GIORNO);
+  assert.equal(fermo.kg, alto.kg);
+  assert.ok(fermo.scarto > -0.015);
+});
+
+test('una seduta col nome inglese trova ancora l\'esercizio', () => {
+  const panca = catalogo.esercizi.find((e) => e.nome === 'Panca inclinata con manubri');
+  const pressa = catalogo.esercizi.find((e) => e.nome === 'Pressa');
+  assert.ok(panca && pressa);
+  assert.equal(panca.alias[0], 'Incline Dumbbell Press');
+  assert.equal(pressa.alias[0], 'Leg Press');
+  const stesso = (x, ex) => x.nome === ex.nome || (ex.alias || []).includes(x.nome);
+  assert.equal(stesso({ nome: 'Incline Dumbbell Press' }, panca), true);
+  assert.equal(stesso({ nome: 'Leg Press' }, pressa), true);
+  const schede = require('../schede.json');
+  schede.schede.forEach((sc) => sc.esercizi.forEach((ex) => {
+    const c = catalogo.esercizi.find((e) => e.nome === ex.nome);
+    assert.ok(c, sc.id + ' ' + ex.nome);
+    assert.equal(ex.alias[0], c.alias[0]);
+  }));
 });

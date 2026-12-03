@@ -1,7 +1,7 @@
 // Service worker: cache-first (stale-while-revalidate).
 // Risponde subito dalla cache (funziona offline) e aggiorna la cache in background,
 // così le modifiche a schede.json o al codice arrivano alla riapertura successiva.
-const CACHE = 'schede-palestra-v17';
+const CACHE = 'schede-palestra-v18';
 const FILES = [
   './', 'index.html', 'app.js', 'motore.js', 'style.css', 'schede.json', 'catalogo.json', 'DATI.md', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2',

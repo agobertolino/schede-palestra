@@ -26,13 +26,13 @@ Si lavora sul branch predefinito. Un commit per modifica, con un messaggio breve
       "nota": "",
       "esercizi": [
         {
-          "nome": "Incline Dumbbell Press",
+          "nome": "Panca inclinata con manubri",
           "serie": 4,
           "reps": "2x7-9 + 1x10-12",
           "nota": "",
           "ultimo": [28, 28, 28, 22],
           "ultimoReps": [9, 8, 7, 11],
-          "alias": ["Panca inclinata con manubri"]
+          "alias": ["Incline Dumbbell Press"]
         }
       ]
     }
@@ -42,7 +42,7 @@ Si lavora sul branch predefinito. Un commit per modifica, con un messaggio breve
 
 - Da 1 a 7 schede. `id` è unico e non cambia mai (lo storico e il programma lo usano). Una scheda nuova prende un `id` nuovo, in minuscolo e senza spazi.
 - `nome` della scheda: al massimo 24 caratteri.
-- Esercizi: nomi in inglese. Se rinomini un esercizio, metti il vecchio nome in `alias`: così lo storico resta collegato.
+- Esercizi: nomi in italiano. Il nome inglese sta per primo in `alias`, insieme ai nomi vecchi. Una seduta gia' segnata col nome inglese, e una chiave di `carichi` scritta cosi', restano collegate.
 - `serie` è un numero da 1 a 12. `reps` è testo: `"8-12"`, `"2x7-9 + 1x10-12"`, oppure secondi con le virgolette, `"30\""`, per le tenute a tempo.
 - `ultimo` (kg) e `ultimoReps` sono gli ultimi carichi noti, serie per serie, usati finché non c'è una seduta nello storico. Si possono omettere.
 - Il telefono applica le schede nuove quando non è in corso un allenamento. Se stai preparando una modifica grossa, falla in un commit solo.
@@ -58,7 +58,7 @@ Si lavora sul branch predefinito. Un commit per modifica, con un messaggio breve
       "scheda": "upper",
       "nota": "Settimana di scarico: tieni 2 reps in riserva.",
       "carichi": {
-        "Incline Dumbbell Press": [
+        "Panca inclinata con manubri": [
           { "kg": 26, "reps": 9 },
           { "kg": 26, "reps": 9 },
           { "kg": 26, "reps": 8 },
@@ -89,7 +89,7 @@ Si lavora sul branch predefinito. Un commit per modifica, con un messaggio breve
       "nomeScheda": "Upper",
       "esercizi": [
         {
-          "nome": "Pull-ups",
+          "nome": "Trazioni alla sbarra",
           "serie": [
             { "n": 1, "kg": null, "reps": 8 },
             { "n": 2, "kg": null, "reps": 6 }
@@ -106,6 +106,7 @@ Si lavora sul branch predefinito. Un commit per modifica, con un messaggio breve
 - `id`: lettere, cifre, `-` e `_`, unico. Per una seduta scritta da Cowork va bene qualcosa come `cw-20261201-upper`.
 - `aggiornata` è l'ultima modifica. **Se correggi una seduta, aggiorna `aggiornata` all'ora attuale**, altrimenti la versione del telefono, più recente, la sovrascrive.
 - `kg` e `reps` sono numeri oppure `null`. `n` parte da 1.
+- `nome` e' quello dell'esercizio come stava in scheda quel giorno. Un nome vecchio, anche inglese, vale se e' negli `alias`.
 - Per cancellare una seduta: toglila da `sedute` e aggiungi il suo `id` a `eliminate` nello stesso file. Senza questo passaggio il telefono la rimanda su.
 - Una seduta con campi mancanti o sbagliati blocca la sincronizzazione di quel mese (l'app dice quale file): non viene mai cancellata, ma va corretta.
 
