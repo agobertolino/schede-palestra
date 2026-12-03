@@ -73,6 +73,7 @@
 
   // ---------- Stato ----------
   const main = $('#main');
+  const Motore = window.Motore || null; // manca se in cache c'e' ancora la pagina di prima: si resta alle regole
   let schede = [];
   let catalogo = []; // dataset di tutti gli esercizi noti (catalogo.json)
   let schedeBase = []; // schede originali di schede.json (per "Ripristina")
@@ -384,6 +385,72 @@
     };
   }
 
+  // ---------- Stima dei carichi (motore.js) ----------
+  // Dopo tre sedute con un esercizio il consiglio non viene piu' dalla regola qui sopra ma da una stima della
+  // forza, fatta sulle stesse sedute da cui arriva "Ultima volta" (quelle della scheda; tutte, nella Giornaliera)
+  // e corretta dopo ogni serie fatta oggi.
+  // A corpo libero i kg segnati sono solo la zavorra, non il carico vero: li' restano le regole.
+  function storiaDi(scheda, ex) {
+    const escludi = inCorso(scheda);
+    const storia = [];
+    sessioni.forEach((s) => {
+      const data = Date.parse(s.data);
+      if ((!scheda.libera && s.scheda !== scheda.id) || s.id === escludi || !Array.isArray(s.esercizi) || !Number.isFinite(data)) return;
+      const e = s.esercizi.find((x) => stessoEsercizio(x, ex));
+      if (!e || !Array.isArray(e.serie) || !e.serie.length) return;
+      // Ogni serie al suo posto (n): se una e' stata saltata, le altre non scalano.
+      const serie = [];
+      e.serie.forEach((x, i) => { serie[x.n >= 1 ? x.n - 1 : i] = { kg: num(x.kg), reps: num(x.reps) }; });
+      storia.push({ data, serie: Array.from(serie, (x) => x || null) });
+    });
+    return storia.sort((a, b) => a.data - b.data);
+  }
+  const conStima = (ex) => !!Motore && !!intervalliReps(ex) && (trova(ex.nome) || {}).attrezzo !== 'Corpo libero';
+  function stima(scheda, ex, righe) {
+    if (!conStima(ex)) return null;
+    const storia = storiaDi(scheda, ex);
+    if (!storia.length) return null;
+    return Motore.consiglia({
+      storia,
+      intervallo: intervalliReps(ex),
+      passo: (kg) => passoCarico(ex, kg),
+      riferimento: storia[storia.length - 1].serie,
+      righe: righe.map((r) => ({ kg: num(r.kg), reps: num(r.reps), fatta: !!r.fatta })),
+      ora: Date.now()
+    });
+  }
+  // Il consiglio per le serie che restano: dalla stima quando c'e', altrimenti dalle regole.
+  function consiglio(scheda, ex, righe) {
+    const m = stima(scheda, ex, righe);
+    if (!m) return suggerimento(scheda, ex);
+    if (m.kg === null) return null; // tutte le serie sono fatte
+    const kgTxt = (k) => fmtNum(k) + '\u00a0kg'; // spazio che non va a capo: "22" e "kg" restano insieme
+    // Con "oltre" le reps escono apposta dall'intervallo: il carico dopo e' ancora troppo, e lo si dice.
+    let testo = (m.tipo === 'su' ? 'Alza a ' : m.tipo === 'giu' ? 'Scendi a ' : 'Resta a ') + kgTxt(m.kg) +
+      ' e punta a ' + (m.reps.every((x) => x === m.reps[0]) ? m.reps[0] : m.reps.join(', ')) + '\u00a0reps' +
+      (m.oltre ? ', per ' + kgTxt(mezzo(m.kg + passoCarico(ex, m.kg))) + ' è presto' : '');
+    // Dopo la prima serie la stima sa come va la giornata, e lo dice quando si scosta dal solito
+    // (1,5% di scarto stimato vuol dire una serie finita circa tre reps lontano dal previsto).
+    if (Math.abs(m.scarto) > 0.015) {
+      testo = 'Oggi sei ' + (m.scarto < 0 ? 'sotto' : 'sopra') + ' il tuo solito: ' + testo.charAt(0).toLowerCase() + testo.slice(1);
+    }
+    return { tipo: m.tipo, eti: 'Stima su ' + m.sedute + ' sedute', testo, piano: (j) => m.piano[j] };
+  }
+  // Quanto ci prende la stima sullo storico delle schede: errore medio in reps per serie,
+  // accanto a quello di chi si aspetta le stesse reps dell'ultima volta.
+  function provaStima() {
+    let n = 0, errStima = 0, errUltima = 0;
+    schede.forEach((s) => {
+      const visti = new Set();
+      s.esercizi.forEach((ex) => {
+        if (visti.has(ex.nome) || !conStima(ex)) return;
+        visti.add(ex.nome);
+        Motore.verifica(storiaDi(s, ex), intervalliReps(ex)).forEach((e) => { n++; errStima += e.stima; errUltima += e.ultimaVolta; });
+      });
+    });
+    return n ? { n, stima: errStima / n, ultima: errUltima / n } : null;
+  }
+
   // Precompila la serie j con la seduta più recente che la contiene, altrimenti con schede.json.
   function precedenteSerie(scheda, ex, j) {
     const escludi = inCorso(scheda);
@@ -655,14 +722,14 @@
     if (righeProgramma(s, v.ex)) {
       return '<div class="consiglio"><p><b>Preparato per oggi</b>Carichi e reps già inseriti dal programma.</p></div>';
     }
-    const sug = suggerimento(s, v.ex);
+    const sug = consiglio(s, v.ex, v.righe);
     if (!sug) return '';
     const daFare = v.righe.map((r, j) => ({ r, j })).filter((x) => !x.r.fatta);
     const applicato = daFare.length > 0 && daFare.every(({ r, j }) => {
       const p = sug.piano(j);
       return (p.kg === null || num(r.kg) === p.kg) && num(r.reps) === p.reps;
     });
-    return '<div class="consiglio"><p><b>Consiglio</b>' + esc(sug.testo) + '</p>' +
+    return '<div class="consiglio"><p><b>' + esc(sug.eti || 'Consiglio') + '</b>' + esc(sug.testo) + '</p>' +
       (!daFare.length ? '' : applicato ? '<span class="applicato">Applicato</span>'
         : '<button type="button" class="btn" data-az="applica">Applica</button>') + '</div>';
   }
@@ -832,8 +899,8 @@
 
   function applicaConsiglio(key) {
     const s = corrente();
-    const v = voce(s, key);
-    const sug = v && suggerimento(s, v.ex);
+    const v = statoSeduta(s).find((x) => x.key === key);
+    const sug = v && consiglio(s, v.ex, v.righe);
     if (!sug) return;
     righeDi(s, key, v.ex, true).forEach((r, j) => {
       if (r.fatta) return;
@@ -1010,6 +1077,15 @@
       rigaNav('apri-storico', '', 'Sedute salvate', sessioni.length
         ? plurale(sessioni.length, 'seduta', 'sedute') + ', ultima il ' + fmtDataBreve(ultima.data)
         : 'Ancora nessuna') + '</ul>';
+
+    if (Motore) {
+      const prova = provaStima();
+      h += '<h2 class="sez">Consigli</h2><p class="aiuto">Dopo tre sedute con un esercizio il consiglio viene da una stima della tua forza, calcolata sulle serie che hai segnato. Prima segue la regola fissa: al massimo dell\'intervallo in tutte le serie si alza il carico.</p>' +
+        '<p class="aiuto">' + (prova && prova.n >= 20
+          ? 'Messa alla prova su ' + prova.n + ' serie dello storico, la stima sbaglia in media di ' + fmtNum(prova.stima.toFixed(1)) +
+            ' reps. Chi si aspetta le reps dell\'ultima volta sbaglia di ' + fmtNum(prova.ultima.toFixed(1)) + '.'
+          : 'Servono più sedute per dire quanto ci prende.') + '</p>';
+    }
 
     h += '<h2 class="sez">Recupero</h2><p class="eti" id="eti-durata">Durata tra una serie e l\'altra</p>' +
       '<div class="segmentato" role="group" aria-labelledby="eti-durata">' +
