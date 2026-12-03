@@ -388,22 +388,48 @@
   // ---------- Stima dei carichi (motore.js) ----------
   // Dopo tre sedute con un esercizio il consiglio non viene piu' dalla regola qui sopra ma da una stima della
   // forza, fatta sulle stesse sedute da cui arriva "Ultima volta" (quelle della scheda; tutte, nella Giornaliera)
-  // e corretta dopo ogni serie fatta oggi.
+  // e corretta dopo ogni serie fatta oggi e dopo gli esercizi che nella scheda vengono prima.
   // A corpo libero i kg segnati sono solo la zavorra, non il carico vero: li' restano le regole.
+  // I muscoli stanno nel catalogo e non si mostrano: servono solo a dire quanto due esercizi si somigliano.
+  function serieDa(e) {
+    const serie = [];
+    (e.serie || []).forEach((x, i) => { serie[x.n >= 1 ? x.n - 1 : i] = { kg: num(x.kg), reps: num(x.reps) }; });
+    return Array.from(serie, (x) => x || null);
+  }
+  const muscoliDi = (nome) => (trova(nome) || {}).muscoli || null;
   function storiaDi(scheda, ex) {
     const escludi = inCorso(scheda);
     const storia = [];
     sessioni.forEach((s) => {
       const data = Date.parse(s.data);
       if ((!scheda.libera && s.scheda !== scheda.id) || s.id === escludi || !Array.isArray(s.esercizi) || !Number.isFinite(data)) return;
-      const e = s.esercizi.find((x) => stessoEsercizio(x, ex));
+      const i = s.esercizi.findIndex((x) => stessoEsercizio(x, ex));
+      const e = i >= 0 ? s.esercizi[i] : null;
       if (!e || !Array.isArray(e.serie) || !e.serie.length) return;
       // Ogni serie al suo posto (n): se una e' stata saltata, le altre non scalano.
-      const serie = [];
-      e.serie.forEach((x, i) => { serie[x.n >= 1 ? x.n - 1 : i] = { kg: num(x.kg), reps: num(x.reps) }; });
-      storia.push({ data, serie: Array.from(serie, (x) => x || null) });
+      // "prima" sono gli esercizi salvati prima di questo: l'ordine della scheda.
+      const prima = s.esercizi.slice(0, i).filter((x) => Array.isArray(x.serie)).map((x) => ({
+        muscoli: muscoliDi(x.nome), serie: x.serie.filter((r) => num(r.reps) >= 1).length
+      }));
+      storia.push({ data, serie: serieDa(e), prima });
     });
     return storia.sort((a, b) => a.data - b.data);
+  }
+  // Gli esercizi che oggi vengono prima di questo, nell'ordine della scheda (piu' quelli aggiunti a mano).
+  function primaOggi(scheda, ex) {
+    const lista = elenco(scheda);
+    const io = lista.findIndex((v) => stessoEsercizio(v.ex, ex));
+    if (io <= 0) return [];
+    return lista.slice(0, io).map((v) => {
+      const voce = {
+        muscoli: muscoliDi(v.ex.nome),
+        righe: righeDi(scheda, v.key, v.ex, false).map((r) => ({ kg: num(r.kg), reps: num(r.reps), fatta: !!r.fatta }))
+      };
+      if (!conStima(v.ex)) return voce;
+      const storia = storiaDi(scheda, v.ex);
+      if (!storia.length) return voce;
+      return Object.assign(voce, { storia, intervallo: intervalliReps(v.ex), riferimento: storia[storia.length - 1].serie });
+    });
   }
   const conStima = (ex) => !!Motore && !!intervalliReps(ex) && (trova(ex.nome) || {}).attrezzo !== 'Corpo libero';
   function stima(scheda, ex, righe) {
@@ -416,7 +442,9 @@
       passo: (kg) => passoCarico(ex, kg),
       riferimento: storia[storia.length - 1].serie,
       righe: righe.map((r) => ({ kg: num(r.kg), reps: num(r.reps), fatta: !!r.fatta })),
-      ora: Date.now()
+      ora: Date.now(),
+      muscoli: muscoliDi(ex.nome),
+      prima: primaOggi(scheda, ex)
     });
   }
   // Il consiglio per le serie che restano: dalla stima quando c'e', altrimenti dalle regole.
@@ -436,19 +464,33 @@
     }
     return { tipo: m.tipo, eti: 'Stima su ' + m.sedute + ' sedute', testo, piano: (j) => m.piano[j] };
   }
-  // Quanto ci prende la stima sullo storico delle schede: errore medio in reps per serie,
-  // accanto a quello di chi si aspetta le stesse reps dell'ultima volta.
-  function provaStima() {
-    let n = 0, errStima = 0, errUltima = 0;
-    schede.forEach((s) => {
-      const visti = new Set();
-      s.esercizi.forEach((ex) => {
-        if (visti.has(ex.nome) || !conStima(ex)) return;
-        visti.add(ex.nome);
-        Motore.verifica(storiaDi(s, ex), intervalliReps(ex)).forEach((e) => { n++; errStima += e.stima; errUltima += e.ultimaVolta; });
+  // Le sedute di una scheda, esercizi nell'ordine salvato, per misurare la stima su tutto lo storico.
+  function seduteStima(scheda) {
+    const escludi = inCorso(scheda);
+    const sedute = [];
+    sessioni.forEach((s) => {
+      const data = Date.parse(s.data);
+      if ((!scheda.libera && s.scheda !== scheda.id) || s.id === escludi || !Array.isArray(s.esercizi) || !Number.isFinite(data)) return;
+      const esercizi = [];
+      s.esercizi.forEach((e) => {
+        if (!Array.isArray(e.serie) || !e.serie.length) return;
+        const voce = trova(e.nome) || {};
+        const inScheda = scheda.esercizi.find((x) => stessoEsercizio(x, e) || stessoEsercizio(e, x));
+        const intervallo = voce.attrezzo === 'Corpo libero' ? null : intervalliReps(inScheda || {});
+        esercizi.push({ chiave: norm(e.nome), muscoli: voce.muscoli || null, serie: serieDa(e), intervallo: intervallo || undefined });
       });
+      if (esercizi.length) sedute.push({ data, esercizi });
     });
-    return n ? { n, stima: errStima / n, ultima: errUltima / n } : null;
+    return sedute;
+  }
+  // Quanto ci prende la stima sullo storico delle schede: errore medio in reps per serie,
+  // con e senza gli esercizi fatti prima, accanto a chi si aspetta le reps dell'ultima volta.
+  function provaStima() {
+    let n = 0, errStima = 0, errSola = 0, errUltima = 0;
+    schede.forEach((s) => {
+      Motore.verifica(seduteStima(s)).forEach((e) => { n++; errStima += e.stima; errSola += e.sola; errUltima += e.ultimaVolta; });
+    });
+    return n ? { n, stima: errStima / n, sola: errSola / n, ultima: errUltima / n } : null;
   }
 
   // Precompila la serie j con la seduta più recente che la contiene, altrimenti con schede.json.
@@ -1082,8 +1124,9 @@
       const prova = provaStima();
       h += '<h2 class="sez">Consigli</h2><p class="aiuto">Dopo tre sedute con un esercizio il consiglio viene da una stima della tua forza, calcolata sulle serie che hai segnato. Prima segue la regola fissa: al massimo dell\'intervallo in tutte le serie si alza il carico.</p>' +
         '<p class="aiuto">' + (prova && prova.n >= 20
-          ? 'Messa alla prova su ' + prova.n + ' serie dello storico, la stima sbaglia in media di ' + fmtNum(prova.stima.toFixed(1)) +
-            ' reps. Chi si aspetta le reps dell\'ultima volta sbaglia di ' + fmtNum(prova.ultima.toFixed(1)) + '.'
+          ? 'Messa alla prova su ' + prova.n + ' serie dello storico, la stima sbaglia di ' + fmtNum(prova.stima.toFixed(1)) +
+            ' reps. Senza gli esercizi fatti prima: ' + fmtNum(prova.sola.toFixed(1)) +
+            '. Come l\'ultima volta: ' + fmtNum(prova.ultima.toFixed(1)) + '.'
           : 'Servono più sedute per dire quanto ci prende.') + '</p>';
     }
 
