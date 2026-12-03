@@ -397,7 +397,11 @@
       const data = Date.parse(s.data);
       if ((!scheda.libera && s.scheda !== scheda.id) || s.id === escludi || !Array.isArray(s.esercizi) || !Number.isFinite(data)) return;
       const e = s.esercizi.find((x) => stessoEsercizio(x, ex));
-      if (e && Array.isArray(e.serie) && e.serie.length) storia.push({ data, serie: e.serie.map((x) => ({ kg: num(x.kg), reps: num(x.reps) })) });
+      if (!e || !Array.isArray(e.serie) || !e.serie.length) return;
+      // Ogni serie al suo posto (n): se una e' stata saltata, le altre non scalano.
+      const serie = [];
+      e.serie.forEach((x, i) => { serie[x.n >= 1 ? x.n - 1 : i] = { kg: num(x.kg), reps: num(x.reps) }; });
+      storia.push({ data, serie: Array.from(serie, (x) => x || null) });
     });
     return storia.sort((a, b) => a.data - b.data);
   }
@@ -420,10 +424,10 @@
     const m = stima(scheda, ex, righe);
     if (!m) return suggerimento(scheda, ex);
     if (m.kg === null) return null; // tutte le serie sono fatte
-    const kgTxt = (k) => fmtNum(k) + ' kg';
+    const kgTxt = (k) => fmtNum(k) + '\u00a0kg'; // spazio che non va a capo: "22" e "kg" restano insieme
     // Con "oltre" le reps escono apposta dall'intervallo: il carico dopo e' ancora troppo, e lo si dice.
     let testo = (m.tipo === 'su' ? 'Alza a ' : m.tipo === 'giu' ? 'Scendi a ' : 'Resta a ') + kgTxt(m.kg) +
-      ' e punta a ' + (m.reps.every((x) => x === m.reps[0]) ? m.reps[0] : m.reps.join(', ')) + ' reps' +
+      ' e punta a ' + (m.reps.every((x) => x === m.reps[0]) ? m.reps[0] : m.reps.join(', ')) + '\u00a0reps' +
       (m.oltre ? ', per ' + kgTxt(mezzo(m.kg + passoCarico(ex, m.kg))) + ' è presto' : '');
     // Dopo la prima serie la stima sa come va la giornata, e lo dice quando si scosta dal solito
     // (1,5% di scarto stimato vuol dire una serie finita circa tre reps lontano dal previsto).
