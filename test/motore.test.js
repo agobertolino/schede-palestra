@@ -22,6 +22,45 @@ function richiesta(passate, intervallo, passo, fatte) {
   return { storia: passate, intervallo, passo, riferimento: ultima.serie, righe, ora: ultima.data + 4 * GIORNO };
 }
 
+const catalogo = require('../catalogo.json');
+const VOCABOLARIO = ['Petto alto', 'Petto basso', 'Dorsali', 'Alta schiena', 'Trapezio alto', 'Lombari', 'Deltoidi anteriori', 'Deltoidi laterali', 'Deltoidi posteriori', 'Cuffia dei rotatori', 'Bicipiti', 'Tricipiti', 'Avambracci', 'Addominali', 'Obliqui', 'Quadricipiti', 'Femorali', 'Glutei', 'Adduttori', 'Polpacci', 'Tibiali'];
+// I muscoli principali ammessi per il gruppo del catalogo: la mappa e' scritta a mano e questo la tiene onesta.
+const PRINCIPALI = {
+  Petto: ['Petto alto', 'Petto basso'],
+  Schiena: ['Dorsali', 'Alta schiena', 'Trapezio alto', 'Lombari'],
+  Spalle: ['Deltoidi anteriori', 'Deltoidi laterali', 'Deltoidi posteriori', 'Cuffia dei rotatori'],
+  Bicipiti: ['Bicipiti'], Tricipiti: ['Tricipiti'], Quadricipiti: ['Quadricipiti'], Femorali: ['Femorali'],
+  Glutei: ['Glutei', 'Adduttori'], Polpacci: ['Polpacci', 'Tibiali'],
+  Core: ['Addominali', 'Obliqui', 'Lombari'], Avambracci: ['Avambracci']
+};
+test('la mappa dei muscoli copre il catalogo e resta nel vocabolario', () => {
+  assert.equal(catalogo.esercizi.length, 195);
+  catalogo.esercizi.forEach((e) => {
+    if (e.gruppo === 'Cardio') { assert.equal(e.muscoli, undefined, e.nome); return; }
+    const nomi = Object.keys(e.muscoli);
+    assert.ok(nomi.length, e.nome);
+    nomi.forEach((m) => {
+      assert.ok(VOCABOLARIO.includes(m), e.nome + ' ' + m);
+      assert.ok(e.muscoli[m] === 1 || e.muscoli[m] === 0.5, e.nome);
+    });
+    const principali = nomi.filter((m) => e.muscoli[m] === 1);
+    assert.ok(principali.length, e.nome);
+    // Almeno un muscolo principale deve essere del gruppo del catalogo: gli altri possono esserlo (lo squat e' anche glutei).
+    if (PRINCIPALI[e.gruppo]) assert.ok(principali.some((m) => PRINCIPALI[e.gruppo].includes(m)), e.nome + ' ' + principali.join(', '));
+  });
+});
+
+const DI = (nome) => catalogo.esercizi.find((e) => e.nome === nome).muscoli;
+test('la sovrapposizione vale 1 per lo stesso esercizio, 0 senza muscoli in comune', () => {
+  const panca = DI('Barbell Bench Press'), inclinata = DI('Incline Dumbbell Press'), spinta = DI('Rope Pushdown'), gambe = DI('Leg Extension');
+  assert.ok(Math.abs(Motore.sovrapposizione(panca, panca) - 1) < 1e-9);
+  assert.equal(Motore.sovrapposizione(panca, null), 0);
+  assert.equal(Motore.sovrapposizione(panca, gambe), 0);
+  const vicina = Motore.sovrapposizione(panca, inclinata);
+  const lontana = Motore.sovrapposizione(panca, spinta);
+  assert.ok(vicina > lontana && lontana > 0, vicina + ' ' + lontana);
+});
+
 test('con meno di tre sedute non si pronuncia: valgono le regole', () => {
   const rng = sempre(7, 9);
   const due = storia([[28, [8, 8, 7]], [28, [9, 8, 7]]]);
@@ -233,6 +272,19 @@ test('le sedute contano in ordine di data, comunque arrivino', () => {
   assert.deepEqual(rovescia, dritta);
 });
 
+// Una scheda con un solo esercizio, per la verifica.
+function schedaUnica(passate, intervallo, muscoli) {
+  return passate.map((s) => ({ data: s.data, esercizi: [{ chiave: 'a', muscoli: muscoli || null, serie: s.serie, intervallo }] }));
+}
+// Un esercizio gia' fatto oggi, con la sua storia, da mettere prima di quello che si consiglia.
+function fattoPrima(muscoli, passate, intervallo, fatte) {
+  const ultima = passate[passate.length - 1];
+  return {
+    muscoli, storia: passate, intervallo, riferimento: ultima.serie,
+    righe: ultima.serie.map((x, j) => (fatte && fatte[j] ? Object.assign({ fatta: true }, fatte[j]) : { kg: x.kg, reps: x.reps, fatta: false }))
+  };
+}
+
 // ---------- Un atleta finto ----------
 // La forza cresce piano, ogni giorno e' un po' diverso, ogni serie costa fatica. Si ferma al massimo
 // dell'intervallo, come fa chi segue la doppia progressione, a meno che il consiglio chieda di superarlo.
@@ -314,18 +366,80 @@ for (const atleta of ATLETI) {
 
 test('atleta finto: la stima prevede le reps almeno bene quanto "come l\'ultima volta"', () => {
   const errori = ATLETI.flatMap((atleta) => SEMI.flatMap((seme) =>
-    Motore.verifica(allena(Object.assign({ seme, conStima: true }, atleta)), () => atleta.intervallo)));
+    Motore.verifica(schedaUnica(allena(Object.assign({ seme, conStima: true }, atleta)), () => atleta.intervallo))));
   const stima = media(errori.map((e) => e.stima));
+  const sola = media(errori.map((e) => e.sola));
   const ultima = media(errori.map((e) => e.ultimaVolta));
   assert.ok(errori.length > 5000);
   assert.ok(stima <= ultima, 'stima ' + stima + ', ultima volta ' + ultima);
+  assert.ok(Math.abs(stima - sola) < 1e-9, 'senza altri esercizi le due stime coincidono');
 });
 
 test('la verifica non misura niente finche\' la stima non e\' attiva', () => {
   const rng = sempre(7, 9);
-  assert.deepEqual(Motore.verifica([], rng), []);
-  assert.deepEqual(Motore.verifica(storia([[28, [8, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]]]), rng), []);
-  const quattro = Motore.verifica(storia([[28, [8, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]], [28, [8, 8, 7]]]), rng);
+  assert.deepEqual(Motore.verifica([]), []);
+  assert.deepEqual(Motore.verifica(schedaUnica(storia([[28, [8, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]]]), rng)), []);
+  const quattro = Motore.verifica(schedaUnica(storia([[28, [8, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]], [28, [8, 8, 7]]]), rng));
   assert.equal(quattro.length, 3);
   quattro.forEach((e) => assert.ok(e.stima < 1.5 && e.ultimaVolta <= 1));
+});
+
+test('senza muscoli gli esercizi fatti prima non contano', () => {
+  const rng = sempre(7, 9);
+  const passate = storia([[28, [8, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]]]);
+  const base = Motore.consiglia(richiesta(passate, rng, PASSO.manubri));
+  const r = richiesta(passate, rng, PASSO.manubri);
+  r.prima = [{ muscoli: null, righe: [{ kg: 40, reps: 4, fatta: true }, { kg: 40, reps: 4, fatta: true }, { kg: 40, reps: 4, fatta: true }] }];
+  assert.deepEqual(Motore.consiglia(r).piano, base.piano);
+});
+
+test('una seduta sempre uguale non sposta il consiglio', () => {
+  const rng = sempre(7, 9);
+  const croci = { 'Petto basso': 1, 'Petto alto': 0.5, 'Deltoidi anteriori': 0.5 };
+  const passate = storia([[28, [8, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]]]);
+  const base = Motore.consiglia(richiesta(passate, rng, PASSO.manubri));
+  const prima = fattoPrima(croci, storia([[15, [10, 10]], [15, [10, 10]], [15, [10, 10]], [15, [10, 10]]]), sempre(8, 12));
+  const r = richiesta(passate, rng, PASSO.manubri);
+  r.muscoli = DI('Barbell Bench Press');
+  r.prima = [prima];
+  r.storia.forEach((s) => { s.prima = [{ muscoli: croci, serie: 2 }]; });
+  const c = Motore.consiglia(r);
+  assert.deepEqual(c.piano, base.piano);
+  assert.equal(c.scarto, 0);
+});
+
+test('un esercizio con gli stessi muscoli andato male abbassa il consiglio, uno lontano no', () => {
+  const rng = sempre(7, 9);
+  const passate = storia([[28, [8, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]], [28, [9, 9, 8]]]);
+  const base = Motore.consiglia(richiesta(passate, rng, PASSO.manubri));
+  const storiaCroci = storia([[15, [10, 10]], [15, [10, 10]], [15, [11, 10]], [15, [11, 10]]]);
+  const chiedi = (muscoli, prima) => {
+    const r = richiesta(passate, rng, PASSO.manubri);
+    r.muscoli = DI('Incline Dumbbell Press');
+    r.prima = [fattoPrima(muscoli, storiaCroci, sempre(8, 12), [{ kg: 15, reps: 5 }, { kg: 15, reps: 4 }])];
+    return Motore.consiglia(r);
+  };
+  const vicino = chiedi(DI('Pec Deck Fly'));
+  const lontano = chiedi(DI('Leg Extension'));
+  assert.ok(vicino.scarto < -0.015, 'scarto ' + vicino.scarto);
+  assert.ok(vicino.reps[0] < base.reps[0] || vicino.kg < base.kg, JSON.stringify(vicino.piano));
+  assert.ok(lontano.reps[0] >= vicino.reps[0], 'lontano ' + lontano.reps + ' vicino ' + vicino.reps);
+  assert.ok(Math.abs(lontano.scarto) < Math.abs(vicino.scarto));
+});
+
+test('saltare un esercizio che usa gli stessi muscoli alza le reps attese', () => {
+  const rng = sempre(7, 9);
+  const croci = DI('Pec Deck Fly');
+  const passate = storia([[28, [8, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]]]);
+  passate.forEach((s) => { s.prima = [{ muscoli: croci, serie: 2 }]; });
+  const r = richiesta(passate, rng, PASSO.manubri);
+  r.muscoli = DI('Incline Dumbbell Press');
+  r.prima = [fattoPrima(croci, storia([[15, [10, 10]], [15, [10, 10]], [15, [10, 10]], [15, [10, 10]]]), sempre(8, 12))];
+  r.prima[0].righe.forEach((x) => { x.fatta = false; });
+  const salta = Motore.consiglia(r);
+  r.prima[0].righe.forEach((x) => { x.fatta = true; });
+  const fa = Motore.consiglia(Object.assign({}, r, { righe: r.righe.map((x) => Object.assign({}, x, { fatta: x === r.righe[0] ? false : x.fatta })) }));
+  // La prima serie della panca non e' fatta: si confronta "le croci sono da fare" con "le croci sono fatte".
+  const previste = Motore.consiglia(r);
+  assert.ok(salta.reps[0] >= previste.reps[0], salta.reps + ' contro ' + previste.reps);
 });
