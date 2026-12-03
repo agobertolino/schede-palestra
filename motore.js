@@ -16,7 +16,8 @@
     seduteMinime: 3,      // sedute con dati utili prima che la stima sostituisca le regole
     probSalita: 0.5,      // per alzare: probabilita' di arrivare al minimo nella prima serie col carico nuovo
     probSalitaFissa: 0.4, // lo stesso con un numero fisso di reps. Mai sotto probDiscesa, o si sale per riscendere subito
-    probDiscesa: 0.4      // sotto questa probabilita' di arrivare al minimo nella prima serie si scende
+    probDiscesa: 0.4,     // sotto questa probabilita' di arrivare al minimo nella prima serie si scende
+    probObiettivo: 0.4    // le reps proposte sono le piu' alte che hanno almeno questa probabilita' di riuscire
   };
 
   const punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -102,12 +103,24 @@
     return sotto((c.media - Math.log(kg * (1 + (reps + p.riserva) / p.curva))) / c.sigma);
   }
 
+  // Le reps a cui puntare: le piu' alte con una probabilita' ragionevole. Un po' sopra quelle attese,
+  // perche' un obiettivo sotto l'ultima volta non spinge nessuno.
+  function obiettivo(st, kg, posizione, p) {
+    let reps = 0;
+    while (reps < 40 && probabilita(st, reps + 1, kg, posizione, p) >= p.probObiettivo) reps++;
+    return reps;
+  }
+
   // ---------- Gruppi ----------
-  // Le serie vicine che l'ultima volta avevano lo stesso carico e oggi hanno lo stesso intervallo fanno gruppo:
-  // la forma della seduta la decide chi si allena. Ogni gruppo ha la sua stima, fatta sulle serie che occupavano
-  // gli stessi posti nelle sedute passate. Cosi' la curva di Epley serve solo per piccoli spostamenti di carico:
-  // tra le serie pesanti e quella di scarico, 28 kg × 9 e 22 kg × 11, non regge.
-  const alMassimo = (intervallo, j, x) => !!x && x.reps === intervallo(j)[1];
+  // Le serie vicine che l'ultima volta avevano lo stesso carico fanno gruppo: la forma della seduta la decide
+  // chi si allena. Ogni gruppo ha la sua stima, fatta sulle serie che occupavano gli stessi posti nelle sedute
+  // passate. Cosi' la curva di Epley serve solo per piccoli spostamenti di carico: tra le serie pesanti e quella
+  // di scarico, 28 kg × 9 e 22 kg × 11, non regge.
+  // L'intervallo del gruppo e' quello della sua prima serie. Con uno schema come "2x7-9 + 1x10-12" su quattro
+  // serie a 28, 28, 28 e 22 kg, la terza e' una serie pesante: giudicarla sul 10-12 vorrebbe dire farla scendere.
+  // Un gruppo piu' leggero di uno che viene dopo e' di avvicinamento (55 kg prima dei 60): non e' tirato vicino
+  // al cedimento, quindi non misura la forza. Resta com'era l'ultima volta e la stima non lo guarda.
+  const alMassimo = (g, x) => !!x && x.reps === g.massimo;
   const inOrdine = (storia) => storia.slice().sort((a, b) => a.data - b.data);
 
   function raggruppa(riferimento, n, intervallo) {
@@ -118,15 +131,15 @@
     for (let j = 0; j < n; j++) {
       if (riferimento[j] && riferimento[j].kg > 0) scorso = riferimento[j].kg;
       const g = gruppi[gruppi.length - 1];
-      const a = intervallo(j), b = g ? intervallo(g.prima) : null;
-      if (g && g.scorso === scorso && a[0] === b[0] && a[1] === b[1]) g.posti.push(j);
-      else gruppi.push({ scorso, prima: j, posti: [j] });
+      if (g && g.scorso === scorso) g.posti.push(j);
+      else gruppi.push({ scorso, prima: j, posti: [j], minimo: intervallo(j)[0], massimo: intervallo(j)[1] });
     }
+    gruppi.forEach((g, i) => { g.avvicinamento = gruppi.slice(i + 1).some((x) => x.scorso > g.scorso); });
     return gruppi;
   }
-  function osservaSeduta(st, g, seduta, intervallo, p) {
+  function osservaSeduta(st, g, seduta, p) {
     apriSeduta(st, seduta.data, p);
-    g.posti.forEach((j) => osserva(st, seduta.serie[j], j - g.prima, alMassimo(intervallo, j, seduta.serie[j]), p));
+    g.posti.forEach((j) => osserva(st, seduta.serie[j], j - g.prima, alMassimo(g, seduta.serie[j]), p));
   }
 
   // ---------- Scelta del carico ----------
@@ -135,13 +148,15 @@
   //   (pieno) oppure e' atteso in tutte quelle che restano, purche' col carico nuovo la prima arrivi al minimo.
   //   Se non ci arriva si resta, e si chiede di andare oltre il massimo: chi si ferma al massimo non dice quanto
   //   margine ha, e senza saperlo il salto non si puo' giudicare.
+  //   Si sale solo a gruppo non ancora cominciato: a meta' si tiene il carico montato, come nella doppia
+  //   progressione, e la serie buona di oggi conta per la prossima volta.
   // - Se la prima serie non arriva al minimo si scende, fino a quattro gradini.
   // Con un numero fisso di reps (8, non 8-12) non c'e' un massimo da superare: per salire basta che il carico
   // nuovo non sia da scendere subito.
-  function scegli(st, g, kg, daFare, pieno, intervallo, passo, p) {
-    const [minimo, massimo] = intervallo(g.prima);
+  function scegli(st, g, kg, daFare, pieno, cominciato, passo, p) {
+    const { minimo, massimo } = g;
     const arriva = (w) => probabilita(st, minimo, w, 0, p);
-    if (pieno || daFare.every((j) => attese(st, kg, j - g.prima, p) >= intervallo(j)[1])) {
+    if (!cominciato && (pieno || daFare.every((j) => attese(st, kg, j - g.prima, p) >= massimo))) {
       const sopra = mezzo(kg + passo(kg));
       if (arriva(sopra) >= (massimo > minimo ? p.probSalita : p.probSalitaFissa)) return { kg: sopra, oltre: false };
       return { kg, oltre: massimo > minimo };
@@ -157,14 +172,14 @@
 
   // Propone carico e ripetizioni per le serie che restano da fare oggi.
   //   storia:      sedute passate con questo esercizio [{ data (ms), serie: [{ kg, reps }] }]
-  //   intervallo:  (j) => [minimo, massimo] di reps per la serie j
+  //   intervallo:  (j) => [minimo, massimo] di reps per la serie j (di ogni gruppo conta quello della prima serie)
   //   passo:       (kg) => gradino di carico dell'attrezzo a quel peso
   //   riferimento: le serie dell'ultima volta, da cui partono i carichi
   //   righe:       le serie di oggi [{ kg, reps, fatta }]
   //   ora:         adesso, in millisecondi
   // Ritorna null se la stima non e' ancora possibile (poche sedute, esercizio senza carico): valgono le regole.
   // Altrimenti { tipo: 'su' | 'giu' | 'resta', kg, reps, oltre, scarto, sedute, piano }.
-  // tipo, kg, reps e oltre parlano del primo gruppo con serie ancora da fare (kg null se sono tutte fatte).
+  // tipo, kg, reps e oltre parlano del primo gruppo stimato con serie ancora da fare (kg null se non ce ne sono).
   // piano[j] e' { kg, reps } per ogni serie da fare, null per quelle fatte.
   // scarto e' quanto oggi sei sopra o sotto il solito (-0.03 = 3% sotto), zero finche' non c'e' una serie fatta.
   // sedute e' il numero di sedute passate su cui poggia la stima.
@@ -175,40 +190,47 @@
     const esito = { tipo: 'resta', kg: null, reps: [], oltre: false, scarto: 0, sedute: 0, piano };
     let giornata = null; // lo scarto di oggi misurato sulle serie gia' fatte: vale anche per i gruppi dopo
     let primo = true;
+    const comeUltimaVolta = (g, kg, j) => {
+      const scorse = r.riferimento[j] ? r.riferimento[j].reps : null;
+      return { kg, reps: Math.min(g.massimo, Math.max(g.minimo, scorse === null || scorse === undefined ? g.minimo : scorse)) };
+    };
     for (const g of raggruppa(r.riferimento, r.righe.length, r.intervallo)) {
+      if (g.avvicinamento) {
+        const fatte = g.posti.filter((j) => r.righe[j].fatta && r.righe[j].kg > 0);
+        const kg = fatte.length ? r.righe[fatte[fatte.length - 1]].kg : g.scorso;
+        g.posti.forEach((j) => { if (!r.righe[j].fatta) piano[j] = comeUltimaVolta(g, kg, j); });
+        continue;
+      }
       const st = nuovoStato();
-      passate.forEach((x) => osservaSeduta(st, g, x, r.intervallo, p));
+      passate.forEach((x) => osservaSeduta(st, g, x, p));
       const sedute = st.sedute;
       apriSeduta(st, r.ora, p);
       if (giornata && st.avviato) { st.media[2] = giornata.media; st.cov[2][2] = giornata.varianza; }
       // "L'ultima volta eri al massimo" vale finche' oggi non c'e' ancora una serie a dire come va la giornata.
-      const pieno = !giornata && g.posti.every((j) => !r.righe[j].fatta && r.riferimento[j] && r.riferimento[j].reps >= r.intervallo(j)[1]);
+      const pieno = !giornata && g.posti.every((j) => !r.righe[j].fatta && r.riferimento[j] && r.riferimento[j].reps >= g.massimo);
       // Si parte dal carico dell'ultima volta. Se pero' oggi una serie del gruppo e' gia' stata fatta
       // con un altro carico si parte da quello, che e' il peso montato adesso.
       let kg = g.scorso;
+      let cominciato = false;
       const daFare = [];
       g.posti.forEach((j) => {
         const x = r.righe[j];
         if (!x.fatta) { daFare.push(j); return; }
+        cominciato = true;
         if (x.kg > 0) kg = x.kg;
-        if (osserva(st, x, j - g.prima, alMassimo(r.intervallo, j, x), p)) giornata = { media: st.media[2], varianza: st.cov[2][2] };
+        if (osserva(st, x, j - g.prima, alMassimo(g, x), p)) giornata = { media: st.media[2], varianza: st.cov[2][2] };
       });
       if (!daFare.length) continue;
       if (sedute < p.seduteMinime) {
         if (primo) return null;
         // Un gruppo senza abbastanza storia in mezzo a una stima gia' partita: resta com'era.
-        daFare.forEach((j) => {
-          const [minimo, massimo] = r.intervallo(j);
-          const scorse = r.riferimento[j] ? r.riferimento[j].reps : null;
-          piano[j] = { kg, reps: Math.min(massimo, Math.max(minimo, scorse === null || scorse === undefined ? minimo : scorse)) };
-        });
+        daFare.forEach((j) => { piano[j] = comeUltimaVolta(g, kg, j); });
         continue;
       }
-      const scelta = scegli(st, g, kg, daFare, pieno, r.intervallo, r.passo, p);
+      const scelta = scegli(st, g, kg, daFare, pieno, cominciato, r.passo, p);
       const reps = daFare.map((j) => {
-        const [minimo, massimo] = r.intervallo(j);
-        const previste = attese(st, scelta.kg, j - g.prima, p);
-        return scelta.oltre ? Math.max(massimo + 1, previste) : Math.min(massimo, Math.max(minimo, previste));
+        const reps = obiettivo(st, scelta.kg, j - g.prima, p);
+        return scelta.oltre ? Math.max(g.massimo + 1, reps) : Math.min(g.massimo, Math.max(g.minimo, reps));
       });
       daFare.forEach((j, k) => { piano[j] = { kg: scelta.kg, reps: reps[k] }; });
       if (primo) {
@@ -220,7 +242,7 @@
       }
     }
     // Senza un solo carico nell'ultima volta (corpo libero) non ci sono gruppi: valgono le regole.
-    return primo && r.righe.some((x) => !x.fatta) ? null : esito;
+    return primo && r.righe.some((x, j) => !x.fatta && !piano[j]) ? null : esito;
   }
 
   // Ripercorre lo storico di un esercizio e, a ogni seduta, chiede alla stima quante ripetizioni si aspetta
@@ -235,7 +257,7 @@
     if (!sedute.length) return [];
     const ultima = sedute[sedute.length - 1].serie;
     const esiti = [];
-    raggruppa(ultima, ultima.length, intervallo).forEach((g) => {
+    raggruppa(ultima, ultima.length, intervallo).filter((g) => !g.avvicinamento).forEach((g) => {
       const st = nuovoStato();
       const scorse = {};
       sedute.forEach((seduta) => {
@@ -244,7 +266,7 @@
         const attesa = g.posti.map((j) => (pronta && seduta.serie[j] && seduta.serie[j].kg > 0 ? previsione(st, seduta.serie[j].kg, j - g.prima, p) : null));
         g.posti.forEach((j, k) => {
           const x = seduta.serie[j];
-          const limite = alMassimo(intervallo, j, x);
+          const limite = alMassimo(g, x);
           if (!osserva(st, x, j - g.prima, limite, p)) return;
           const errore = (previste) => (limite ? Math.max(0, x.reps - previste) : Math.abs(previste - x.reps));
           const y = scorse[j];

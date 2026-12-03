@@ -18,7 +18,7 @@ function storia(sedute) {
 // La richiesta di una seduta nuova, con le righe ancora da fare e precompilate come l'ultima volta.
 function richiesta(passate, intervallo, passo, fatte) {
   const ultima = passate[passate.length - 1];
-  const righe = ultima.serie.map((x, j) => (fatte && fatte[j] ? Object.assign({ fatta: true }, fatte[j]) : { kg: x.kg, reps: x.reps, fatta: false }));
+  const righe = ultima.serie.map((x, j) => (fatte && fatte[j] ? Object.assign({ fatta: true }, fatte[j]) : { kg: x ? x.kg : null, reps: x ? x.reps : null, fatta: false }));
   return { storia: passate, intervallo, passo, riferimento: ultima.serie, righe, ora: ultima.data + 4 * GIORNO };
 }
 
@@ -34,7 +34,7 @@ test('senza carico non si pronuncia', () => {
   assert.equal(Motore.consiglia(richiesta(trazioni, rng, PASSO.bilanciere)), null);
 });
 
-test('dentro l\'intervallo resta al carico e punta alle reps attese', () => {
+test('dentro l\'intervallo resta al carico e punta a una rep sopra il solito, senza uscire dall\'intervallo', () => {
   const rng = sempre(7, 9);
   const passate = storia([[28, [8, 8, 7]], [28, [8, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]]]);
   const c = Motore.consiglia(richiesta(passate, rng, PASSO.manubri));
@@ -42,7 +42,7 @@ test('dentro l\'intervallo resta al carico e punta alle reps attese', () => {
   assert.equal(c.kg, 28);
   assert.equal(c.sedute, 4);
   assert.equal(c.scarto, 0);
-  assert.deepEqual(c.piano, [{ kg: 28, reps: 9 }, { kg: 28, reps: 8 }, { kg: 28, reps: 7 }]);
+  assert.deepEqual(c.piano, [{ kg: 28, reps: 9 }, { kg: 28, reps: 9 }, { kg: 28, reps: 8 }]);
 });
 
 test('al massimo in tutte le serie con un gradino piccolo: alza', () => {
@@ -159,7 +159,50 @@ test('carichi e intervalli diversi nella stessa seduta restano gruppi separati',
   assert.equal(c.reps.length, 2);
   assert.deepEqual(c.reps, [9, 8]);
   // La serie di scarico ha la sua stima: con la curva delle serie pesanti a 22 kg ne uscirebbero 17.
-  assert.deepEqual(c.piano[2], { kg: 22, reps: 11 });
+  assert.deepEqual(c.piano[2], { kg: 22, reps: 12 });
+});
+
+test('una serie al carico delle pesanti resta nel loro gruppo anche se lo schema le da\' un altro intervallo', () => {
+  // "2x7-9 + 1x10-12" su quattro serie: la terza, a 28 kg, non va giudicata sul 10-12.
+  const rng = (j) => (j < 2 ? [7, 9] : [10, 12]);
+  const passate = storia([[[28, 28, 28, 22], [9, 8, 7, 11]], [[28, 28, 28, 22], [9, 8, 7, 11]], [[28, 28, 28, 22], [9, 8, 7, 11]], [[28, 28, 28, 22], [9, 8, 7, 11]]]);
+  const c = Motore.consiglia(richiesta(passate, rng, PASSO.manubri));
+  assert.deepEqual(c.piano, [{ kg: 28, reps: 9 }, { kg: 28, reps: 9 }, { kg: 28, reps: 8 }, { kg: 22, reps: 12 }]);
+});
+
+test('la serie di avvicinamento resta com\'era e il consiglio parla delle serie pesanti', () => {
+  // 55 kg prima dei 60: fare 8 reps facili a 55 non e' un motivo per alzarla.
+  const rng = (j) => (j < 3 ? [5, 8] : [9, 11]);
+  const una = [[55, 60, 60, 50], [8, 7, 6, 10]];
+  const passate = storia([una, una, una, una]);
+  const c = Motore.consiglia(richiesta(passate, rng, PASSO.bilanciere));
+  assert.deepEqual(c.piano[0], { kg: 55, reps: 8 });
+  assert.equal(c.tipo, 'resta');
+  assert.equal(c.kg, 60);
+  assert.deepEqual(c.reps, [8, 7]);
+  assert.deepEqual(c.piano[3], { kg: 50, reps: 11 });
+  const dopo = Motore.consiglia(richiesta(passate, rng, PASSO.bilanciere, [{ kg: 55, reps: 3 }]));
+  assert.equal(dopo.scarto, 0, 'la serie di avvicinamento non dice come va la giornata');
+  assert.deepEqual(dopo.reps, [8, 7]);
+});
+
+test('a gruppo cominciato il carico non si alza', () => {
+  const rng = sempre(5, 8);
+  const passate = storia([[60, [7, 6, 6]], [60, [7, 7, 6]], [60, [8, 7, 6]], [60, [8, 7, 7]]]);
+  const c = Motore.consiglia(richiesta(passate, rng, PASSO.bilanciere, [{ kg: 60, reps: 12 }]));
+  assert.equal(c.tipo, 'resta');
+  assert.equal(c.kg, 60);
+  assert.equal(c.reps[0], 8);
+});
+
+test('una serie saltata in una seduta passata lascia il posto vuoto', () => {
+  const rng = sempre(7, 9);
+  const passate = storia([[28, [9, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]]]);
+  passate[2].serie[0] = null;
+  passate[3].serie[2] = null;
+  const c = Motore.consiglia(richiesta(passate, rng, PASSO.manubri));
+  assert.equal(c.kg, 28);
+  assert.deepEqual(c.reps, [9, 9, 8]);
 });
 
 test('una giornata storta nelle serie pesanti vale anche per la serie di scarico', () => {
