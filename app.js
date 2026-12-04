@@ -803,14 +803,21 @@
     const nomeTab = tab === 'oggi' ? 'Oggi' : 'La mia';
     titolo.textContent = inScheda ? 'Allenamento: ' + (s ? s.nome : nomeTab) : TITOLO[vista];
     document.title = (inScheda ? (s ? s.nome : nomeTab) : TITOLO[vista]) + ' · Schede palestra';
-    if (inScheda) {
-      renderNav();
-      if (s) renderAllenamento(s); else if (tab === 'oggi') renderOggiVuoto(); else renderScelta();
+    try {
+      if (inScheda) {
+        renderNav();
+        if (s) renderAllenamento(s); else if (tab === 'oggi') renderOggiVuoto(); else renderScelta();
+      }
+      else if (vista === 'storico') renderStorico();
+      else if (vista === 'impostazioni') renderImpostazioni();
+      else if (vista === 'modifica') renderModifica();
+      else renderDettaglio();
+    } catch (e) {
+      // Una vista che non si disegna non deve bloccare l'app: si vede l'errore e si puo' tornare indietro.
+      console.error(e);
+      main.innerHTML = '<div class="errore" role="alert"><p>Questa pagina non si apre (' + esc(e && e.message ? e.message : String(e)) +
+        '). Torna indietro e riprova, o riapri l\'app.</p><button type="button" class="btn btn-tonale" data-az="riprova">Riapri l\'app</button></div>';
     }
-    else if (vista === 'storico') renderStorico();
-    else if (vista === 'impostazioni') renderImpostazioni();
-    else if (vista === 'modifica') renderModifica();
-    else renderDettaglio();
   }
 
   // ---------- Vista: allenamento ----------
@@ -1248,13 +1255,9 @@
         : 'Ancora nessuna') + '</ul>';
 
     if (Motore) {
-      const prova = provaStima();
+      // La prova rifa' la stima su tutto lo storico: costa, quindi si fa dopo aver mostrato la pagina.
       h += '<h2 class="sez">Consigli</h2><p class="aiuto">Dopo tre sedute con un esercizio il consiglio viene da una stima della tua forza, calcolata sulle serie che hai segnato. Prima segue la regola fissa: al massimo dell\'intervallo in tutte le serie si alza il carico.</p>' +
-        '<p class="aiuto">' + (prova && prova.n >= 20
-          ? 'Messa alla prova su ' + prova.n + ' serie dello storico, la stima sbaglia di ' + fmtNum(prova.stima.toFixed(1)) +
-            ' reps. Senza gli esercizi fatti prima: ' + fmtNum(prova.sola.toFixed(1)) +
-            '. Come l\'ultima volta: ' + fmtNum(prova.ultima.toFixed(1)) + '.'
-          : 'Servono più sedute per dire quanto ci prende.') + '</p>';
+        '<p class="aiuto" id="prova-stima" aria-live="polite">' + esc(testoProva(provaFatta === chiaveProva() ? provaCache : undefined)) + '</p>';
     }
 
     h += '<h2 class="sez">Recupero</h2><p class="eti" id="eti-durata">Durata tra una serie e l\'altra</p>' +
@@ -1304,8 +1307,28 @@
         aggiornando ? 'Sto scaricando i file nuovi.'
           : (versione !== null ? 'Versione ' + versione + '. ' : '') + 'Scarica l\'ultima e riapre l\'app.', '', true, aggiornando) + '</ul>';
     main.innerHTML = h;
+    if (Motore && provaFatta !== chiaveProva()) setTimeout(aggiornaProva, 50);
     const campoToken = $('#sync-token');
     if (campoToken) campoToken.value = bozzaColl.token; // a parte, cosi' il token non finisce nel testo della pagina
+  }
+  // Risultato della prova della stima, tenuto finche' storico e schede non cambiano.
+  let provaCache = null, provaFatta = '';
+  const chiaveProva = () => sessioni.length + '|' + sessioni.reduce((m, x) => (String(x.aggiornata || x.data) > m ? String(x.aggiornata || x.data) : m), '') + '|' + JSON.stringify(schede).length;
+  function testoProva(prova) {
+    if (prova === undefined) return 'Sto misurando la stima sul tuo storico…';
+    return prova && prova.n >= 20
+      ? 'Messa alla prova su ' + prova.n + ' serie dello storico, la stima sbaglia di ' + fmtNum(prova.stima.toFixed(1)) +
+        ' reps. Senza gli esercizi fatti prima: ' + fmtNum(prova.sola.toFixed(1)) +
+        '. Come l\'ultima volta: ' + fmtNum(prova.ultima.toFixed(1)) + '.'
+      : prova === false ? 'Non sono riuscito a misurare la stima sul tuo storico.' : 'Servono più sedute per dire quanto ci prende.';
+  }
+  function aggiornaProva() {
+    if (vista !== 'impostazioni') return;
+    const k = chiaveProva();
+    try { provaCache = provaStima(); } catch (e) { console.warn('Prova della stima non riuscita', e); provaCache = false; }
+    provaFatta = k;
+    const el = $('#prova-stima');
+    if (el) el.textContent = testoProva(provaCache);
   }
   // "Oggi, giovedì 3 dicembre" / "Domani, ..." / "Venerdì 4 dicembre"
   function etichettaGiorno(data) {
