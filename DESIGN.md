@@ -5,8 +5,10 @@ Reading this as: strumento personale per segnare l'allenamento in sala pesi, usa
 Ogni scelta ha il suo motivo accanto. Se una scelta cambia, cambia qui prima che nel codice.
 
 ## Struttura
-- Niente barra in basso: la scheda si sceglie una volta per seduta, quindi sta in alto come riga di nomi. La zona del pollice resta al recupero e al pulsante della serie.
-- Impostazioni in alto a destra. Dentro: Schede, Programma (solo se collegato), Storico, Consigli, Recupero, Aspetto, Dati, Sincronizzazione, App. Sono cose che si toccano di rado.
+- Niente barra in basso: in alto ci sono solo due nomi, OGGI e LA MIA. La zona del pollice resta al recupero e al pulsante della serie.
+- Oggi e' la scheda che prepara Claude giorno per giorno (`programma.json`). Se per oggi non c'e', lo dice e offre "Controlla di nuovo" (o la strada per collegare il repository) e il passaggio a La mia.
+- La mia si sceglie una volta al giorno: un modello (le schede di Impostazioni, all'inizio Upper, Full body, Lower) oppure "Parti da zero", scheda vuota che si riempie in palestra. Il nome della scelta sta in cima alla seduta con "Cambia". Il giorno dopo si riparte dalla scelta.
+- Impostazioni in alto a destra. Dentro: Schede (i modelli di La mia), Programma (solo se collegato), Storico, Consigli, Recupero, Aspetto, Dati, Sincronizzazione, App. Sono cose che si toccano di rado.
 - Lo swipe indietro di iOS risale di un livello, non esce dall'app.
 
 ## Allenamento
@@ -14,7 +16,7 @@ Ogni scelta ha il suo motivo accanto. Se una scelta cambia, cambia qui prima che
 - Dentro l'esercizio aperto una sola serie e' in modifica: peso e reps con i pulsanti meno e piu' (passo del carico preso dall'attrezzo) e un unico pulsante giallo "Serie fatta". Scrivere a mano resta possibile.
 - Dopo "Serie fatta" parte il recupero e si passa da soli alla serie dopo. Finito l'esercizio si apre il prossimo da fare.
 - In cima il conto della seduta: serie fatte sul totale e una striscia di tacche, una per serie, raggruppate per esercizio.
-- Se Cowork ha preparato il giorno, sotto il conto c'e' una riga calma "In programma oggi" con la sua nota: testo, nessun riquadro colorato. L'esercizio preparato dice "Preparato per oggi" al posto del consiglio.
+- Se Cowork ha preparato il giorno, sotto il conto c'e' una riga calma con la sua nota ("Preparata da Claude" in Oggi, "In programma oggi" se in La mia hai scelto la stessa scheda): testo, nessun riquadro colorato. L'esercizio preparato dice "Preparato per oggi" al posto del consiglio.
 - I nomi degli esercizi sono in italiano. Il nome inglese resta negli alias, cosi' una seduta gia' segnata si ritrova.
 - Lo stesso esercizio conta su tutte le schede, misurato sul carico solito di ciascuna (il piu' alto dell'ultima volta). 60 kg nel full body e 110 kg nel lower sono entrambi il solito: una giornata leggera in uno non fa scrivere "sotto il tuo solito" nell'altro. I chili sul bilanciere restano quelli della scheda.
 - Il consiglio tiene conto degli esercizi che nella scheda vengono prima: i muscoli stanno nel catalogo (`muscoli`, peso 1 o 0,5) e non compaiono da nessuna parte. Se la seduta e' quella di sempre non cambia nulla; cambia quando un esercizio prima e' andato storto, ne salti uno, o ne aggiungi uno.

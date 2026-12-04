@@ -71,9 +71,10 @@ Si lavora sul branch predefinito. Un commit per modifica, con un messaggio breve
 ```
 
 - `data` è il giorno, `AAAA-MM-GG`, nel fuso del telefono. `scheda` è l'`id` di una scheda (va bene anche il nome).
+- Al posto di `scheda` il giorno può portare i suoi esercizi: `"esercizi": [{ "nome": "Pressa", "serie": 4, "reps": "8-12", "nota": "" }]`, stesso formato di `schede.json` (servono solo `nome`; `serie` e `reps` se mancano vengono dalla scheda che ha quell'esercizio). Facoltativo `"nome"` del giorno, al massimo 24 caratteri, altrimenti si chiama "Oggi". Con `esercizi` la scheda vale solo quel giorno e non tocca `schede.json`; le sedute si salvano con `"scheda": "oggi"`.
 - `nota` è facoltativa: una riga che l'app mostra in alto quel giorno.
 - `carichi` è facoltativo. Chiave = nome dell'esercizio (o un suo alias). Ogni voce è una serie, nell'ordine: l'app le inserisce già compilate e il numero di serie di quel giorno segue la lista. Gli esercizi senza voce restano com'è.
-- Quel giorno l'app apre da sola la scheda indicata, se non ti sei ancora allenato.
+- Il giorno preparato compare nella scheda Oggi dell'app, che quel giorno si apre da sola se non ti sei ancora allenato. L'altra scheda, La mia, è per gli allenamenti scelti a mano.
 - Tieni solo i giorni futuri e quelli recenti: il file va riscritto per intero.
 
 ## sedute/AAAA-MM.json

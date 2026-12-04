@@ -5,7 +5,7 @@
     sessioni: 'sp.sessioni', bozza: 'sp.bozza', durata: 'sp.durata',
     timer: 'sp.timer', tab: 'sp.tab', schede: 'sp.schede', ridotto: 'sp.ridotto', catalogo: 'sp.catalogo',
     schedeUtente: 'sp.schedeUtente', tema: 'sp.tema', suono: 'sp.suono', aggiornamento: 'sp.aggiornamento',
-    sync: 'sp.sync', programma: 'sp.programma', eliminate: 'sp.eliminate'
+    sync: 'sp.sync', programma: 'sp.programma', eliminate: 'sp.eliminate', mia: 'sp.mia'
   };
   function leggi(k, def) {
     try {
@@ -77,7 +77,7 @@
   let schede = [];
   let catalogo = []; // dataset di tutti gli esercizi noti (catalogo.json)
   let schedeBase = []; // schede originali di schede.json (per "Ripristina")
-  let tab = leggi(K.tab, null);
+  let tab = leggi(K.tab, null); // 'oggi' (preparata da Claude) | 'mia' (da zero o da un modello)
   let vista = 'scheda'; // 'scheda' | 'storico' | 'dettaglio' | 'impostazioni' | 'modifica'
   let sessioni = leggi(K.sessioni, []);
   if (!Array.isArray(sessioni)) sessioni = [];
@@ -100,6 +100,9 @@
   let programma = leggi(K.programma, { giorni: [] }).giorni;
   if (!Array.isArray(programma)) programma = [];
   // Sedute eliminate: id -> mese ('AAAA-MM'). Servono a non far risorgere una seduta dal repository.
+  // Scelta di oggi in "La mia": { giorno: 'AAAA-MM-GG', scheda: id di un modello | 'libera' }. Vale un giorno.
+  let mia = leggi(K.mia, null);
+  if (!mia || typeof mia.giorno !== 'string' || typeof mia.scheda !== 'string') mia = null;
   let eliminate = leggi(K.eliminate, {});
   if (!eliminate || typeof eliminate !== 'object' || Array.isArray(eliminate)) eliminate = {};
 
@@ -132,9 +135,30 @@
 
   // Scheda "Giornaliera": sempre disponibile, parte vuota ogni giorno e la costruisci in palestra
   // aggiungendo gli esercizi uno alla volta. I carichi "ultima volta" arrivano da tutto lo storico.
-  const GIORNALIERA = { id: 'libera', nome: 'Giornaliera', nota: '', esercizi: [], libera: true };
+  const GIORNALIERA = { id: 'libera', nome: 'Da zero', nota: '', esercizi: [], libera: true };
   const tutte = () => schede.concat(GIORNALIERA);
-  const corrente = () => tutte().find((s) => s.id === tab) || schede[0];
+  // La home ha due schede: "Oggi" (quella che prepara Claude) e "La mia" (da zero o da un modello).
+  // Null quando non c'e' ancora niente da mostrare: Oggi senza programma, La mia senza una scelta.
+  const corrente = () => (tab === 'oggi' ? schedaOggi() : sceltaMia());
+  function sceltaMia() {
+    if (!mia || mia.giorno !== oggi()) {
+      // Seduta gia' iniziata oggi su un modello (anche da prima di questa versione): resta quella.
+      const prog = schedaOggi();
+      const s = tutte().find((x) => x !== prog && bozza[x.id] && bozza[x.id].giorno === oggi() && bozza[x.id].sedutaId);
+      if (!s) return null;
+      mia = { giorno: oggi(), scheda: s.id };
+      scrivi(K.mia, mia);
+    }
+    return tutte().find((x) => x.id === mia.scheda) || null;
+  }
+  function scegliMia(id) {
+    mia = { giorno: oggi(), scheda: id };
+    scrivi(K.mia, mia);
+    serieAttiva = null;
+    confermaTogli = null;
+    render();
+    window.scrollTo(0, 0);
+  }
   const ordinate = () => [...sessioni].sort((a, b) => String(b.data).localeCompare(String(a.data)));
   const chiave = (i, ex) => i + '|' + ex.nome;
   // Elenco degli esercizi di oggi: quelli della scheda + quelli aggiunti a mano - quelli tolti.
@@ -181,11 +205,38 @@
   }
 
   // ---------- Programma (preparato da Cowork) ----------
-  const schedaDelGiorno = (g) => tutte().find((s) => s.id === g.scheda) || tutte().find((s) => norm(s.nome) === norm(g.scheda)) || null;
+  // Un giorno puo' indicare una scheda (id o nome) oppure portare i suoi esercizi: allora e' una scheda a se'.
+  const conEsercizi = (g) => Array.isArray(g.esercizi) && g.esercizi.some((e) => e && typeof e.nome === 'string' && e.nome.trim());
+  const schedaDelGiorno = (g) => typeof g.scheda !== 'string' || !g.scheda ? null
+    : tutte().find((s) => s.id === g.scheda) || tutte().find((s) => norm(s.nome) === norm(g.scheda)) || null;
+  const giornoOggi = () => programma.find((x) => x.data === oggi()) || null;
+  // La scheda di oggi preparata da Claude. Con gli esercizi nel programma e' la scheda "oggi"; una volta
+  // iniziata la seduta la lista resta quella (le chiavi della bozza dipendono da posizione e nome).
+  function schedaOggi() {
+    const g = giornoOggi();
+    if (!g) return null;
+    if (!conEsercizi(g)) return schedaDelGiorno(g);
+    const b = bozza.oggi;
+    const fissa = b && b.giorno === oggi() && Array.isArray(b.fissa) ? b.fissa : null;
+    const esercizi = fissa || g.esercizi.filter((e) => e && typeof e.nome === 'string' && e.nome.trim()).slice(0, 20).map((e) => {
+      const t = modelloScheda(e.nome.trim());
+      return {
+        nome: e.nome.trim(),
+        serie: Math.min(12, Math.max(1, parseInt(e.serie, 10) || (t ? nSerie(t) : 3))),
+        reps: e.reps !== undefined && e.reps !== null && String(e.reps).trim() ? String(e.reps).trim() : (t && t.reps) || '8-12',
+        nota: typeof e.nota === 'string' ? e.nota : '',
+        alias: [...new Set([...(Array.isArray(e.alias) ? e.alias : []), ...(t ? [t.nome].concat(t.alias || []) : [])])]
+          .filter((x) => typeof x === 'string' && x !== e.nome.trim())
+      };
+    });
+    return { id: 'oggi', nome: typeof g.nome === 'string' && g.nome.trim() ? g.nome.trim().slice(0, 24) : 'Oggi', nota: '', esercizi, libera: true };
+  }
   // Il giorno di oggi del programma, se riguarda questa scheda.
   function giornoDi(scheda) {
-    const g = programma.find((x) => x.data === oggi());
-    return g && schedaDelGiorno(g) === scheda ? g : null;
+    const g = giornoOggi();
+    if (!g) return null;
+    if (conEsercizi(g)) return scheda.id === 'oggi' ? g : null;
+    return schedaDelGiorno(g) === scheda ? g : null;
   }
   // Serie preparate per un esercizio oggi: [{ kg, reps }] oppure null.
   function righeProgramma(scheda, ex) {
@@ -200,16 +251,14 @@
     return r && (num(r.kg) !== null || num(r.reps) !== null) ? { kg: num(r.kg), reps: num(r.reps) } : null;
   }
   const nRighe = (scheda, ex) => { const r = righeProgramma(scheda, ex); return r && r.length ? r.length : nSerie(ex); };
-  // La prima volta che oggi arriva un programma, si apre la scheda giusta (se non ti sei gia' allenato altrove).
+  // La prima volta che oggi arriva un programma, si apre "Oggi" (se non ti sei gia' allenato altrove).
   function scegliSchedaDelGiorno() {
     if (!coll || coll.giornoVisto === oggi()) return false;
-    const g = programma.find((x) => x.data === oggi());
-    const s = g && schedaDelGiorno(g);
-    if (!s) return false;
+    if (!schedaOggi()) return false;
     coll.giornoVisto = oggi();
     scriviColl();
-    if (allenamentoInCorso() || tab === s.id) return false;
-    tab = s.id;
+    if (allenamentoInCorso() || tab === 'oggi') return false;
+    tab = 'oggi';
     scrivi(K.tab, tab);
     return true;
   }
@@ -429,7 +478,8 @@
   }
   // L'ultima seduta di questo esercizio in questa scheda: i chili da consigliare partono da li'.
   function ultimeDi(storia, scheda) {
-    const mie = storia.filter((s) => s.schedaId === scheda.id);
+    // Da zero e la scheda di Claude non hanno un passato proprio: vale l'ultima seduta, di qualunque scheda.
+    const mie = scheda.libera ? storia : storia.filter((s) => s.schedaId === scheda.id);
     return mie.length ? mie[mie.length - 1] : null;
   }
   // Gli esercizi che oggi vengono prima di questo, nell'ordine della scheda (piu' quelli aggiunti a mano).
@@ -635,6 +685,7 @@
   // Aggiorna (o crea) la seduta di oggi con le serie fatte.
   function autosalva(s) {
     const b = bozzaDi(s.id);
+    if (s.id === 'oggi' && !b.fissa) b.fissa = copia(s.esercizi);
     const esercizi = [];
     elenco(s).forEach(({ key, ex }) => {
       const righe = b.esercizi[key];
@@ -727,9 +778,9 @@
 
   function renderNav() {
     const nav = $('#schede-nav');
-    nav.innerHTML = tutte().map((s) =>
-      '<button type="button" class="tab" data-tab="' + esc(s.id) + '"' +
-      (s.id === tab ? ' aria-current="page"' : '') + '>' + esc(s.nome) + '</button>').join('');
+    nav.innerHTML = [['oggi', 'Oggi'], ['mia', 'La mia']].map(([id, nome]) =>
+      '<button type="button" class="tab" data-tab="' + id + '"' +
+      (id === tab ? ' aria-current="page"' : '') + '>' + nome + '</button>').join('');
     const att = nav.querySelector('[aria-current="page"]');
     if (att) nav.scrollLeft = Math.max(0, att.offsetLeft - 24);
     aggiornaFade();
@@ -741,8 +792,6 @@
 
   function render() {
     const s = corrente();
-    if (!s) return;
-    tab = s.id;
     sincronizzaStoria();
     const inScheda = vista === 'scheda';
     const titolo = $('#titolo');
@@ -751,9 +800,13 @@
     $('#btn-indietro').hidden = inScheda;
     $('#btn-indietro').setAttribute('aria-label', TORNA[vista] || 'Indietro');
     titolo.classList.toggle('sr-only', inScheda);
-    titolo.textContent = inScheda ? 'Allenamento: ' + s.nome : TITOLO[vista];
-    document.title = (inScheda ? s.nome : TITOLO[vista]) + ' · Schede palestra';
-    if (inScheda) { renderNav(); renderAllenamento(s); }
+    const nomeTab = tab === 'oggi' ? 'Oggi' : 'La mia';
+    titolo.textContent = inScheda ? 'Allenamento: ' + (s ? s.nome : nomeTab) : TITOLO[vista];
+    document.title = (inScheda ? (s ? s.nome : nomeTab) : TITOLO[vista]) + ' · Schede palestra';
+    if (inScheda) {
+      renderNav();
+      if (s) renderAllenamento(s); else if (tab === 'oggi') renderOggiVuoto(); else renderScelta();
+    }
     else if (vista === 'storico') renderStorico();
     else if (vista === 'impostazioni') renderImpostazioni();
     else if (vista === 'modifica') renderModifica();
@@ -782,8 +835,11 @@
     const striscia = lista.map((v) => '<span class="gr" style="flex:' + v.righe.length + '">' +
       v.righe.map((r) => '<i' + (r.fatta ? ' class="piena"' : '') + '></i>').join('') + '</span>').join('');
     const g = giornoDi(s);
-    const prog = g ? '<p class="riep-prog"><b>In programma oggi</b>' + (g.nota ? esc(String(g.nota)) : '') + '</p>' : '';
-    return '<section class="riepilogo" aria-label="Avanzamento della seduta"><div class="riep-riga">' +
+    const eti = tab === 'oggi' ? 'Preparata da Claude' + (s.nome !== 'Oggi' ? ': ' + s.nome : '') : 'In programma oggi';
+    const prog = g ? '<p class="riep-prog"><b>' + esc(eti) + '</b>' + (g.nota ? esc(String(g.nota)) : '') + '</p>' : '';
+    // In "La mia" il nome dice da dove si e' partiti, e si puo' cambiare.
+    const testa = tab === 'mia' ? htmlTestaMia(s) : '';
+    return '<section class="riepilogo" aria-label="Avanzamento della seduta">' + testa + '<div class="riep-riga">' +
       '<p class="riep-num">' + fatte + '<span>/' + tot + '</span><small>serie fatte</small></p>' +
       '<p class="riep-info"><strong>' + esc(riga1) + '</strong>' + esc(riga2) + '</p></div>' + prog +
       '<div class="striscia" aria-hidden="true">' + striscia + '</div></section>';
@@ -871,11 +927,15 @@
     return h + '</div></li>';
   }
 
+  function htmlTestaMia(s) {
+    return '<div class="riep-testa"><p class="riep-nome">' + esc(s.nome) + '</p>' +
+      '<button type="button" class="btn-testo" data-az="cambia">Cambia</button></div>';
+  }
   function renderAllenamento(s) {
     const lista = statoSeduta(s);
     if (!lista.length) {
-      main.innerHTML = '<div class="stato-vuoto"><p>' +
-        (s.libera ? 'La Giornaliera parte vuota ogni giorno. Aggiungi gli esercizi mentre ti alleni.' : 'Questa scheda non ha ancora esercizi.') +
+      main.innerHTML = (tab === 'mia' ? '<div class="riepilogo">' + htmlTestaMia(s) + '</div>' : '') + '<div class="stato-vuoto"><p>' +
+        (s.id === 'libera' ? 'Scheda vuota, vale solo per oggi. Aggiungi gli esercizi mentre ti alleni.' : 'Questa scheda non ha ancora esercizi.') +
         '</p><button type="button" class="btn btn-pri piena" data-az="aggiungi-ex" data-dopo="">Aggiungi esercizio</button></div>';
       return;
     }
@@ -885,7 +945,43 @@
       '<button type="button" class="btn btn-tonale piena" data-az="aggiungi-ex" data-dopo="' + esc(lista[lista.length - 1].key) + '">' +
       ICONA.piu + 'Aggiungi esercizio</button>';
   }
-  const ridisegna = () => mantieniScroll(() => renderAllenamento(corrente()));
+  // "La mia" senza una scelta per oggi: un modello oppure una scheda vuota.
+  function renderScelta() {
+    main.innerHTML = '<h2 class="sez">Parti da un modello</h2>' +
+      (schede.length
+        ? '<ul class="lista">' + schede.map((s) => {
+          const ultima = ordinate().find((x) => x.scheda === s.id);
+          return rigaNav('scegli', s.id, s.nome, plurale(s.esercizi.length, 'esercizio', 'esercizi') +
+            (ultima ? ' · ultima volta ' + fmtDataBreve(ultima.data) : ''));
+        }).join('') + '</ul>'
+        : '<p class="aiuto">Nessun modello. Li crei in Impostazioni.</p>') +
+      '<h2 class="sez">Oppure da zero</h2>' +
+      '<p class="aiuto">Una scheda vuota: aggiungi gli esercizi mentre ti alleni.</p>' +
+      '<button type="button" class="btn btn-tonale piena" data-az="scegli" data-id="libera">' + ICONA.piu + 'Parti da zero</button>' +
+      '<p class="aiuto">La scelta vale per oggi. Domani riparti da qui.</p>';
+  }
+  // "Oggi" quando Claude non ha preparato niente per oggi.
+  let controllaOggi = false;
+  function renderOggiVuoto() {
+    const prossimo = programma.find((g) => g.data > oggi());
+    const quale = (g) => { const s = schedaDelGiorno(g); return conEsercizi(g) ? 'scheda di Claude' : s ? s.nome : g.scheda; };
+    let h = '<div class="stato-vuoto">';
+    if (!coll) {
+      h += '<p>La scheda di oggi la prepara Claude nel tuo repository dei dati. Collegalo in Impostazioni, alla voce Sincronizzazione.</p>' +
+        '<button type="button" class="btn btn-tonale piena" data-az="vai-sync">Apri Sincronizzazione</button>';
+    } else {
+      const corso = controllaOggi || stato.fase === 'corso';
+      h += '<p>' + (corso ? 'Controllo se Claude ha preparato la scheda di oggi…'
+        : stato.fase === 'rete' ? 'Sei offline: non riesco a vedere se Claude ha preparato la scheda di oggi.'
+          : 'Claude non ha ancora preparato la scheda di oggi.') + '</p>' +
+        (prossimo ? '<p>Prossima preparata: ' + esc(etichettaGiorno(prossimo.data)) + ', ' + esc(quale(prossimo)) + '.</p>' : '') +
+        '<button type="button" class="btn btn-tonale piena" data-az="controlla-oggi"' + (corso ? ' disabled aria-busy="true"' : '') + '>' +
+        (corso ? 'Controllo…' : 'Controlla di nuovo') + '</button>';
+    }
+    h += '<p class="rientro"><button type="button" class="btn-testo" data-az="vai-mia">Allenati con La mia</button></p></div>';
+    main.innerHTML = h;
+  }
+  const ridisegna = () => mantieniScroll(() => { const s = corrente(); if (s) renderAllenamento(s); else render(); });
 
   const riduciMovimento = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   // Porta l'esercizio appena aperto sotto la testata, se e' finito fuori vista.
@@ -1123,7 +1219,7 @@
   function renderImpostazioni() {
     const seg = (az, v, txt, attivo) => '<button type="button" data-az="' + az + '" data-v="' + v + '" aria-pressed="' + attivo + '">' + txt + '</button>';
     const ultima = ordinate()[0];
-    let h = '<h2 class="sez">Schede</h2><ul class="lista">' +
+    let h = '<h2 class="sez">Schede</h2><p class="aiuto">Sono i modelli tra cui scegli in La mia.</p><ul class="lista">' +
       schede.map((s) => rigaNav('apri-scheda', s.id, s.nome, plurale(s.esercizi.length, 'esercizio', 'esercizi'))).join('') + '</ul>';
     h += schede.length < MAX_SCHEDE
       ? '<button type="button" class="btn btn-tonale piena" data-az="nuova-scheda">' + ICONA.piu + 'Nuova scheda</button>'
@@ -1138,8 +1234,10 @@
       h += prossimi.length
         ? '<ul class="lista">' + prossimi.map((g) => {
           const s = schedaDelGiorno(g);
+          const nome = conEsercizi(g) ? (typeof g.nome === 'string' && g.nome.trim() ? g.nome.trim() : 'Scheda di Claude') + ', ' +
+            plurale(g.esercizi.length, 'esercizio', 'esercizi') : s ? s.nome : g.scheda + ' (scheda non trovata)';
           return '<li class="riga-fissa"><span class="riga-testo"><strong>' + esc(etichettaGiorno(g.data)) + '</strong><small>' +
-            esc((s ? s.nome : g.scheda + ' (scheda non trovata)') + (g.nota ? ' · ' + g.nota : '')) + '</small></span></li>';
+            esc(nome + (g.nota ? ' · ' + g.nota : '')) + '</small></span></li>';
         }).join('') + '</ul>'
         : '<p class="aiuto">Nessun giorno preparato. Lo prepara Cowork.</p>';
     }
@@ -1784,7 +1882,6 @@
     schede = copia(nuove);
     scrivi(K.schedeUtente, schede);
     Object.keys(aperto).forEach((k) => delete aperto[k]);
-    if (!tutte().some((x) => x.id === tab)) { tab = schede[0].id; scrivi(K.tab, tab); }
     if (modificaId && !schede.some((x) => x.id === modificaId)) modificaId = null;
   }
   async function passoSchede(shaRemoto, manuale) {
@@ -1840,7 +1937,7 @@
     try { d = JSON.parse(f.testo); } catch (e) { d = null; }
     if (!d || !Array.isArray(d.giorni)) throw new ErroreSync('dati', 'programma.json nel repository non è valido.');
     programma = d.giorni
-      .filter((g) => g && typeof g === 'object' && RE_DATA.test(String(g.data)) && typeof g.scheda === 'string' && g.scheda)
+      .filter((g) => g && typeof g === 'object' && RE_DATA.test(String(g.data)) && ((typeof g.scheda === 'string' && g.scheda) || conEsercizi(g)))
       .sort((a, b) => a.data.localeCompare(b.data));
     coll.programmaSha = f.sha;
     return true;
@@ -2017,6 +2114,18 @@
     'aggiungi-ex': (t) => apriAggiungi(t.dataset.dopo),
     'riprova': () => location.reload(),
     'vai-allenamento': () => vai('scheda'),
+    // Home
+    'scegli': (t) => scegliMia(t.dataset.id),
+    'cambia': () => { mia = { giorno: oggi(), scheda: '' }; scrivi(K.mia, mia); serieAttiva = null; confermaTogli = null; render(); window.scrollTo(0, 0); },
+    'vai-mia': () => { tab = 'mia'; scrivi(K.tab, tab); render(); window.scrollTo(0, 0); },
+    'vai-sync': () => { vai('impostazioni'); const x = $('#sez-sync'); if (x) x.scrollIntoView(); },
+    'controlla-oggi': async () => {
+      controllaOggi = true;
+      render();
+      await sincronizza({ manuale: true });
+      controllaOggi = false;
+      if (vista === 'scheda') { scegliSchedaDelGiorno(); render(); }
+    },
     // Impostazioni
     'apri-scheda': (t) => { modificaId = t.dataset.id; edAperto = -1; vai('modifica'); },
     'nuova-scheda': () => {
@@ -2030,7 +2139,6 @@
     'reset-ok': () => {
       schede = copia(schedeBase); confermaReset = false; salvaSchede();
       Object.keys(aperto).forEach((k) => delete aperto[k]);
-      if (!tutte().some((x) => x.id === tab)) { tab = schede[0].id; scrivi(K.tab, tab); }
       mantieniScroll(renderImpostazioni);
       toast('Schede originali ripristinate');
     },
@@ -2074,7 +2182,6 @@
       const nome = (schede.find((x) => x.id === modificaId) || {}).nome;
       schede = schede.filter((x) => x.id !== modificaId);
       salvaSchede();
-      if (!tutte().some((x) => x.id === tab)) { tab = schede[0].id; scrivi(K.tab, tab); }
       vai('impostazioni');
       toast('Scheda ' + nome + ' eliminata');
     },
@@ -2273,7 +2380,13 @@
       $('#btn-impostazioni').hidden = true;
       return;
     }
-    if (!tutte().some((s) => s.id === tab)) tab = schede[0].id;
+    if (tab !== 'oggi' && tab !== 'mia') {
+      // Prima di questa versione qui c'era l'id di una scheda: se e' quella di oggi, resta la scelta di oggi.
+      const vecchia = tutte().find((s) => s.id === tab);
+      if (vecchia && bozza[vecchia.id] && bozza[vecchia.id].giorno === oggi() && vecchia !== schedaOggi()) { mia = { giorno: oggi(), scheda: vecchia.id }; scrivi(K.mia, mia); }
+      tab = schedaOggi() && !(mia && mia.giorno === oggi()) ? 'oggi' : 'mia';
+      scrivi(K.tab, tab);
+    }
     scegliSchedaDelGiorno();
     try { history.replaceState({ d: 0 }, ''); } catch (e) { /* cronologia non disponibile */ }
     versione = await versioneApp();
