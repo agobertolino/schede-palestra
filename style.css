@@ -126,7 +126,8 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 @media (hover: hover) {
   .btn-pri:hover:not(:disabled) { background: var(--acc-premuto); }
   .btn-tonale:hover:not(:disabled), .passo-btn:hover, .dock-durata:hover { background: var(--sup3); }
-  .btn-testo:hover, .btn-ico:hover, .riga-nav:hover, .ris:hover { background: var(--sup2); }
+  .btn-testo:hover, .btn-ico:hover, .riga-nav:hover, .ris:hover, .nota-btn:hover { background: var(--sup2); }
+  .piu:hover .piu-c, .tondino:hover { background: var(--sup2); }
   .tab:hover, .es-testa:hover .es-nome, .ed-testa:hover .es-nome { color: var(--txt); }
   .serie-riga:hover { border-color: var(--linea-forte); }
 }
@@ -139,7 +140,7 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 .tacca-n.piena { background: var(--acc); border-color: var(--acc-bordo); color: var(--su-acc); }
 
 /* ---------- Allenamento: conto della seduta ---------- */
-.riepilogo { padding: 20px 0 16px; }
+.riepilogo { padding: 20px 0 6px; }
 .riep-riga { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .riep-num { display: flex; align-items: baseline; gap: 2px; font: 700 3.25rem/0.9 var(--font-num); font-variant-numeric: tabular-nums; }
 .riep-num span { font-size: 1.75rem; color: var(--sub); }
@@ -150,7 +151,10 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 .riep-nome { min-width: 0; font: 700 1.5rem/1.1 var(--font-num); text-transform: uppercase; overflow-wrap: anywhere; }
 .riep-prog { margin-top: 14px; font-size: var(--t-s); line-height: 1.35; color: var(--sub); }
 .riep-prog b { display: block; font-weight: 600; color: var(--txt); }
-.striscia { display: flex; gap: 6px; margin-top: 14px; }
+.striscia-fissa { position: sticky; top: var(--top-h, 57px); z-index: 10; margin: 4px -16px 0; padding: 10px 16px; background: var(--bg); }
+.striscia-fissa.fissa { border-bottom: 1px solid var(--linea); }
+.striscia { display: flex; gap: 6px; }
+.striscia .gr.qui i:not(.piena) { border-color: var(--txt); }
 .striscia .gr { display: flex; gap: 2px; min-width: 0; }
 .striscia i { flex: 1; height: 8px; min-width: 2px; background: var(--sup2); border: 1px solid var(--linea-forte); border-radius: 2px; }
 .striscia i.piena { background: var(--acc); border-color: var(--acc-bordo); }

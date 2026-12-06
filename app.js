@@ -159,6 +159,7 @@
     scrivi(K.mia, mia);
     serieAttiva = null;
     confermaTogli = null;
+    notaAperta = null;
     render();
     window.scrollTo(0, 0);
   }
@@ -868,8 +869,6 @@
       riga1 = plurale(lista.length, 'esercizio', 'esercizi');
       riga2 = ultima ? 'Ultima seduta: ' + fmtDataBreve(ultima.data) : 'Prima seduta';
     }
-    const striscia = lista.map((v) => '<span class="gr" style="flex:' + v.righe.length + '">' +
-      v.righe.map((r) => '<i' + (r.fatta ? ' class="piena"' : '') + '></i>').join('') + '</span>').join('');
     const g = giornoDi(s);
     const eti = tab === 'oggi' ? 'Preparata da Claude' + (s.nome !== 'Oggi' ? ': ' + s.nome : '') : 'In programma oggi';
     const prog = g ? '<p class="riep-prog"><b>' + esc(eti) + '</b>' + (g.nota ? esc(String(g.nota)) : '') + '</p>' : '';
@@ -877,9 +876,24 @@
     const testa = tab === 'mia' ? htmlTestaMia(s) : '';
     return '<section class="riepilogo" aria-label="Avanzamento della seduta">' + testa + '<div class="riep-riga">' +
       '<p class="riep-num">' + fatte + '<span>/' + tot + '</span><small>serie fatte</small></p>' +
-      '<p class="riep-info"><strong>' + esc(riga1) + '</strong>' + esc(riga2) + '</p></div>' + prog +
-      '<div class="striscia" aria-hidden="true">' + striscia + '</div></section>';
+      '<p class="riep-info"><strong>' + esc(riga1) + '</strong>' + esc(riga2) + '</p></div>' + prog + '</section>';
   }
+  // La striscia delle tacche (una per serie, raggruppate per esercizio) resta fissa sotto la testata mentre scorri.
+  // L'esercizio aperto ha le tacche vuote piu' marcate, cosi' si vede dove sei.
+  function htmlStriscia(lista, kA) {
+    return '<div class="striscia-fissa" aria-hidden="true"><div class="striscia">' + lista.map((v) =>
+      '<span class="gr' + (v.key === kA ? ' qui' : '') + '" style="flex:' + v.righe.length + '">' +
+      v.righe.map((r) => '<i' + (r.fatta ? ' class="piena"' : '') + '></i>').join('') + '</span>').join('') + '</div></div>';
+  }
+  // La striscia fissa prende un filo di bordo solo quando e' attaccata alla testata.
+  function aggiornaFissa() {
+    const th = $('.top').offsetHeight;
+    document.documentElement.style.setProperty('--top-h', th + 'px');
+    const el = main.querySelector('.striscia-fissa');
+    if (el) el.classList.toggle('fissa', el.getBoundingClientRect().top <= th + 1);
+  }
+  window.addEventListener('scroll', aggiornaFissa, { passive: true });
+  window.addEventListener('resize', aggiornaFissa);
 
   function htmlConsiglio(s, v) {
     if (righeProgramma(s, v.ex)) {
@@ -988,8 +1002,10 @@
       return;
     }
     const kA = chiaveAperta(s, lista);
-    main.innerHTML = htmlRiepilogo(s, lista) +
+    main.innerHTML = htmlRiepilogo(s, lista) + htmlStriscia(lista, kA) +
       '<ol class="esercizi">' + lista.map((v, i) => htmlEsercizio(s, v, v.key === kA, i === 0)).join('') + '</ol>';
+    aggiornaFissa();
+    requestAnimationFrame(aggiornaFissa);
   }
   // "La mia" senza una scelta per oggi: un modello oppure una scheda vuota.
   function renderScelta() {
@@ -2190,8 +2206,8 @@
     'vai-allenamento': () => vai('scheda'),
     // Home
     'scegli': (t) => scegliMia(t.dataset.id),
-    'cambia': () => { mia = { giorno: oggi(), scheda: '' }; scrivi(K.mia, mia); serieAttiva = null; confermaTogli = null; render(); window.scrollTo(0, 0); },
-    'vai-mia': () => { tab = 'mia'; scrivi(K.tab, tab); render(); window.scrollTo(0, 0); },
+    'cambia': () => { mia = { giorno: oggi(), scheda: '' }; scrivi(K.mia, mia); serieAttiva = null; confermaTogli = null; notaAperta = null; render(); window.scrollTo(0, 0); },
+    'vai-mia': () => { tab = 'mia'; scrivi(K.tab, tab); notaAperta = null; render(); window.scrollTo(0, 0); },
     'vai-sync': () => { vai('impostazioni'); const x = $('#sez-sync'); if (x) x.scrollIntoView(); },
     'controlla-oggi': async () => {
       controllaOggi = true;
@@ -2367,6 +2383,7 @@
     scrivi(K.tab, tab);
     serieAttiva = null;
     confermaTogli = null;
+    notaAperta = null;
     render();
     window.scrollTo(0, 0);
   });

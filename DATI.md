@@ -15,7 +15,7 @@ Il file `LEGGIMI.md` di questo repository è una copia di questo testo, scritta 
 | `obiettivo.md` | Claude (e l'utente) | l'obiettivo dell'allenamento e le decisioni prese, una riga per decisione |
 | `diario/AAAA-MM.md` | Claude | due frasi per ogni giorno di allenamento |
 | `varianti.md` | Claude (e l'utente) | le varianti di serie e tecniche, con quando usarle, evidenze e fonti |
-| `salute/` | l'utente (zip di Apple Salute) e Claude (`sintesi.md`) | dati di salute e la loro sintesi |
+| `salute/` | Claude (`sintesi.md`) | la sintesi dei dati di Apple Salute |
 
 I file `.md` qui sopra sono per Claude e per l'utente: l'app non li legge e non li scrive.
 
@@ -125,7 +125,7 @@ Sono file di testo per orientarsi. Si leggono prima di preparare un giorno.
 - `obiettivo.md`: l'obiettivo, i vincoli e il registro delle decisioni. Ogni decisione presa (cambio di volume, un esercizio tolto, uno scarico, una tecnica introdotta) è una riga datata in fondo, con il motivo e il livello di evidenza. Quando cambia l'obiettivo si riscrive la parte in alto e si aggiunge la riga.
 - `diario/AAAA-MM.md`: un file per mese, un blocco per giorno di allenamento: `## 2026-12-05 Upper ven 5/12` e sotto due frasi (cosa è andato bene o male, cosa si cambia). Si scrive dalle sedute, dalle note degli esercizi e dalla salute.
 - `varianti.md`: nome, spiegazione e quando usare ogni variante. Serve per scegliere, non è obbligatorio usarle.
-- `salute/`: l'utente carica lì lo zip di Apple Salute (`export.zip`). Claude non lo ricopia: scrive i numeri che servono in `salute/sintesi.md` (frequenza a riposo, HRV, sonno, corse). Mai l'`export.xml`.
+- `salute/`: l'utente allega lo zip di Apple Salute a Claude in chat (pesa circa 35 MB, il sito GitHub accetta caricamenti fino a 25 MB). Claude scrive i numeri che servono in `salute/sintesi.md` (frequenza a riposo, HRV, sonno, corse). Mai l'`export.xml` né lo zip, se non sotto i 25 MB e solo se l'utente lo vuole.
 
 ## Regole per Cowork
 
