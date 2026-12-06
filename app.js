@@ -68,7 +68,9 @@
     giu: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>',
     piu: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     meno: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
-    spunta: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+    spunta: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    nota: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.5 9h7M8.5 13h4.5"/></svg>',
+    cestino: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>'
   };
 
   // ---------- Stato ----------
@@ -110,6 +112,7 @@
   const aperto = {};          // per scheda: chiave dell'esercizio aperto ('' = tutti chiusi, assente = il primo da fare)
   let serieAttiva = null;     // serie in modifica nell'esercizio aperto (null = la prima da fare)
   let confermaTogli = null;   // chiave dell'esercizio di cui si chiede conferma di rimozione
+  let notaAperta = null;      // chiave dell'esercizio con il campo della nota aperto
   let modificaId = null;      // scheda aperta nell'editor
   let edAperto = -1;          // esercizio aperto nell'editor
   let confermaEd = -1;        // esercizio dell'editor in attesa di conferma di rimozione
@@ -293,6 +296,14 @@
         else if (!originale(k)) nuovi[k] = b.esercizi[k]; // esercizio aggiunto a mano oggi
       });
       b.esercizi = nuovi;
+      if (b.note && typeof b.note === 'object') {
+        const note = {};
+        Object.keys(b.note).forEach((k) => {
+          if (mappa.has(k)) note[mappa.get(k)] = b.note[k];
+          else if (!originale(k)) note[k] = b.note[k];
+        });
+        b.note = note;
+      }
       b.rimossi = (b.rimossi || []).filter((k) => mappa.has(k) || !originale(k)).map((k) => mappa.get(k) || k);
       (b.aggiunti || []).forEach((x) => { if (x.dopo && !mappa.has(x.dopo) && originale(x.dopo)) x.dopo = ''; else if (mappa.has(x.dopo)) x.dopo = mappa.get(x.dopo); });
       if (b.sedutaId) autosalva(s); else scrivi(K.bozza, bozza);
@@ -349,6 +360,23 @@
     const n = Math.max(kg.length, reps.length);
     if (!n) return null;
     return { data: null, serie: Array.from({ length: n }, (_, j) => ({ n: j + 1, kg: num(kg[j]), reps: num(reps[j]) })) };
+  }
+
+  const NOTA_MAX = 500;
+  // La nota dell'utente su un esercizio di oggi sta nella bozza (b.note) e finisce nella seduta come "nota".
+  const notaDi = (s, key) => { const n = bozzaDi(s.id).note; return n && typeof n[key] === 'string' ? n[key] : ''; };
+  // La nota lasciata l'ultima volta che hai fatto questo esercizio (su qualunque scheda). Se l'ultima volta
+  // non ne hai scritta una, niente: una nota vecchia di mesi non e' piu' un promemoria.
+  function ultimaNota(scheda, ex) {
+    const escludi = inCorso(scheda);
+    for (const x of ordinate()) {
+      if (x.id === escludi || !Array.isArray(x.esercizi)) continue;
+      const e = x.esercizi.find((y) => stessoEsercizio(y, ex));
+      if (!e) continue;
+      const t = typeof e.nota === 'string' ? e.nota.trim() : '';
+      return t ? { data: x.data, testo: t.slice(0, NOTA_MAX) } : null;
+    }
+    return null;
   }
 
   function schema(ex) {
@@ -689,12 +717,13 @@
     const esercizi = [];
     elenco(s).forEach(({ key, ex }) => {
       const righe = b.esercizi[key];
-      if (!Array.isArray(righe)) return;
-      const serie = righe
+      const serie = (Array.isArray(righe) ? righe : [])
         .map((r, j) => ({ n: j + 1, kg: num(r.kg), reps: num(r.reps), fatta: !!r.fatta, toccata: !!r.toccata }))
         .filter((r) => r.fatta || (r.toccata && (r.kg !== null || r.reps !== null)))
         .map((r) => ({ n: r.n, kg: r.kg, reps: r.reps }));
-      if (serie.length) esercizi.push({ nome: ex.nome, serie });
+      // Una nota basta per salvare l'esercizio, anche senza serie (saltato per un dolore, per esempio).
+      const nota = notaDi(s, key).trim().slice(0, NOTA_MAX);
+      if (serie.length || nota) esercizi.push(nota ? { nome: ex.nome, serie, nota } : { nome: ex.nome, serie });
     });
     const ora = new Date().toISOString();
     const idx = b.sedutaId ? sessioni.findIndex((x) => x.id === b.sedutaId) : -1;
@@ -875,24 +904,38 @@
       '<button type="button" class="passo-btn" data-az="passo" data-campo="' + campo + '" data-d="1" aria-label="Aumenta ' + cosa + '">' + ICONA.piu + '</button></div>';
   }
 
-  function htmlEsercizio(s, v, apertoOra) {
+  function htmlEsercizio(s, v, apertoOra, primo) {
     const { key, ex, righe, fatte, completo } = v;
     const n = righe.length;
     const tempo = aTempo(ex);
-    const sotto = completo ? righe.map(breveSerie).join(' · ') : schema(ex) + (n !== nSerie(ex) ? ' · oggi ' + n + ' serie' : '');
+    const nota = notaDi(s, key).trim();
+    const sotto = (completo ? righe.map(breveSerie).join(' · ') : schema(ex) + (n !== nSerie(ex) ? ' · oggi ' + n + ' serie' : '')) + (nota && !apertoOra ? ' · con nota' : '');
+    const aggiungiQui = (dopo, quale, su) => '<button type="button" class="piu' + (su ? ' su' : '') + '" data-az="aggiungi-ex" data-dopo="' + esc(dopo) + '" aria-label="' + esc(quale) + '"><span class="piu-c">' + ICONA.piu + '</span></button>';
     let h = '<li class="es' + (apertoOra ? ' aperto' : '') + (completo ? ' completo' : '') + '" data-key="' + esc(key) + '">' +
+      (primo ? aggiungiQui('', 'Aggiungi un esercizio all\'inizio', true) : '') +
       '<h2 class="es-h"><button type="button" class="es-testa" data-az="apri" aria-expanded="' + apertoOra + '">' +
       '<span class="es-nome">' + esc(ex.nome) + '</span>' +
       '<span class="tacche" aria-hidden="true">' + righe.map((r) => '<i' + (r.fatta ? ' class="piena"' : '') + '></i>').join('') + '</span>' +
       '<span class="es-sotto">' + esc(sotto) + '</span>' +
-      '<span class="sr-only">, ' + fatte + ' di ' + n + ' serie fatte</span></button></h2>';
-    if (!apertoOra) return h + '</li>';
+      '<span class="sr-only">, ' + fatte + ' di ' + n + ' serie fatte</span></button>' +
+      '<button type="button" class="nota-btn' + (nota ? ' piena' : '') + '" data-az="nota" aria-expanded="' + (notaAperta === key) + '" aria-label="' + (nota ? 'Nota su ' : 'Aggiungi una nota su ') + esc(ex.nome) + '">' +
+      ICONA.nota + (nota ? '<i class="nota-segno" aria-hidden="true"></i>' : '') + '</button></h2>';
+    const dopoQui = aggiungiQui(key, 'Aggiungi un esercizio dopo ' + ex.nome);
+    if (!apertoOra) return h + dopoQui + '</li>';
 
     const prev = precedente(s, ex);
     h += '<div class="es-corpo">';
     if (ex.nota) h += '<p class="es-nota">' + esc(ex.nota) + '</p>';
     h += '<p class="es-ultima"><span>' + (prev && prev.data ? 'Ultima volta, ' + esc(fmtDataBreve(prev.data)) : 'Ultima volta') + '</span>' +
       '<b>' + (prev ? esc(prev.serie.map(breveSerie).join(' · ')) : 'nessun dato') + '</b></p>';
+    const pn = ultimaNota(s, ex);
+    if (pn) h += '<p class="nota-prec"><span>Nota, ' + esc(fmtDataBreve(pn.data)) + '</span>' + esc(pn.testo) + '</p>';
+    if (notaAperta === key) {
+      h += '<div class="nota-campo"><label for="in-nota">Nota di oggi<small>per te e per Claude</small></label>' +
+        '<textarea id="in-nota" rows="3" maxlength="' + NOTA_MAX + '" autocomplete="off" placeholder="Come è andata, fastidi, regolazioni, una tecnica usata">' + esc(notaDi(s, key)) + '</textarea></div>';
+    } else if (nota) {
+      h += '<p class="nota-oggi"><span>Nota di oggi</span>' + esc(nota) + '</p>';
+    }
     h += htmlConsiglio(s, v);
 
     const att = indiceAttivo(v);
@@ -927,11 +970,9 @@
         '<button type="button" class="btn btn-tonale" data-az="togli-annulla">Annulla</button>' +
         '<button type="button" class="btn btn-rosso" data-az="togli-ok">Togli</button></div></div>';
     } else {
-      h += '<div class="es-piede">' +
-        '<button type="button" class="btn-testo" data-az="aggiungi-ex" data-dopo="' + esc(key) + '">Aggiungi esercizio dopo</button>' +
-        '<button type="button" class="btn-testo rosso" data-az="togli-ex">Togli esercizio</button></div>';
+      h += '<div class="es-piede"><button type="button" class="tondino rosso" data-az="togli-ex" aria-label="Togli ' + esc(ex.nome) + ' dalla seduta di oggi" title="Togli l\'esercizio">' + ICONA.cestino + '</button></div>';
     }
-    return h + '</div></li>';
+    return h + '</div>' + dopoQui + '</li>';
   }
 
   function htmlTestaMia(s) {
@@ -948,9 +989,7 @@
     }
     const kA = chiaveAperta(s, lista);
     main.innerHTML = htmlRiepilogo(s, lista) +
-      '<ol class="esercizi">' + lista.map((v) => htmlEsercizio(s, v, v.key === kA)).join('') + '</ol>' +
-      '<button type="button" class="btn btn-tonale piena" data-az="aggiungi-ex" data-dopo="' + esc(lista[lista.length - 1].key) + '">' +
-      ICONA.piu + 'Aggiungi esercizio</button>';
+      '<ol class="esercizi">' + lista.map((v, i) => htmlEsercizio(s, v, v.key === kA, i === 0)).join('') + '</ol>';
   }
   // "La mia" senza una scelta per oggi: un modello oppure una scheda vuota.
   function renderScelta() {
@@ -1009,6 +1048,7 @@
     aperto[s.id] = era === key ? '' : key;
     serieAttiva = null;
     confermaTogli = null;
+    notaAperta = null;
     ridisegna();
     if (era !== key) portaInVista();
   }
@@ -1111,6 +1151,8 @@
     const b = bozzaDi(s.id);
     b.rimossi = (b.rimossi || []).concat(key);
     delete b.esercizi[key];
+    if (b.note) delete b.note[key];
+    if (notaAperta === key) notaAperta = null;
     confermaTogli = null;
     delete aperto[s.id];
     serieAttiva = null;
@@ -1426,7 +1468,8 @@
       '<p><b>' + (n.volume > 0 ? migliaia(n.volume) : '-') + '</b><span>kg sollevati</span></p></div>';
     (x.esercizi || []).forEach((e) => {
       const tempo = aTempo(modelloScheda(e.nome) || {});
-      h += '<section class="det-es"><h2>' + esc(e.nome) + '</h2><ol class="det-serie">' +
+      const nt = typeof e.nota === 'string' ? e.nota.trim() : '';
+      h += '<section class="det-es"><h2>' + esc(e.nome) + '</h2>' + (nt ? '<p class="det-nota">' + esc(nt) + '</p>' : '') + '<ol class="det-serie">' +
         (e.serie || []).map((r) => '<li><span class="tacca-n piena"><span class="sr-only">Serie </span>' + esc(r.n) + '</span>' + htmlValore(r, tempo) + '</li>').join('') +
         '</ol></section>';
     });
@@ -2129,6 +2172,14 @@
     'fatta': (t, key) => segna(key, Number(t.closest('.serie-attiva').dataset.j), true),
     'non-fatta': (t, key) => segna(key, Number(t.closest('.serie-attiva').dataset.j), false),
     'applica': (t, key) => applicaConsiglio(key),
+    'nota': (t, key) => {
+      const s = corrente();
+      const apri = notaAperta !== key;
+      notaAperta = apri ? key : null;
+      if (apri) { aperto[s.id] = key; serieAttiva = null; confermaTogli = null; }
+      ridisegna();
+      if (apri) { const c = $('#in-nota'); if (c) c.focus({ preventScroll: true }); portaInVista(); }
+    },
     'piu-serie': (t, key) => cambiaSerie(key, 1),
     'meno-serie': (t, key) => cambiaSerie(key, -1),
     'togli-ex': (t, key) => { confermaTogli = key; ridisegna(); const a = main.querySelector('[data-az="togli-annulla"]'); if (a) a.focus({ preventScroll: true }); },
@@ -2239,6 +2290,16 @@
     const t = e.target;
     if (t.id === 'sync-repo') { bozzaColl.repo = t.value; return; }
     if (t.id === 'sync-token') { bozzaColl.token = t.value; return; }
+    if (t.id === 'in-nota') {
+      const s = corrente();
+      const key = t.closest('.es').dataset.key;
+      if (!s || !voce(s, key)) return;
+      const b = bozzaDi(s.id);
+      if (!b.note || typeof b.note !== 'object') b.note = {};
+      if (t.value.trim()) b.note[key] = t.value.slice(0, NOTA_MAX); else delete b.note[key];
+      autosalva(s);
+      return;
+    }
     const riga = t.closest('.serie-attiva');
     if (!riga || !t.matches('input')) return;
     const s = corrente();

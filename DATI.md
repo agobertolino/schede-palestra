@@ -12,6 +12,12 @@ Il file `LEGGIMI.md` di questo repository è una copia di questo testo, scritta 
 | `programma.json` | Cowork | cosa fare nei prossimi giorni |
 | `sedute/AAAA-MM.json` | telefono, e Cowork per correggere | le sedute svolte, un file per mese |
 | `LEGGIMI.md` | l'app | questo testo |
+| `obiettivo.md` | Claude (e l'utente) | l'obiettivo dell'allenamento e le decisioni prese, una riga per decisione |
+| `diario/AAAA-MM.md` | Claude | due frasi per ogni giorno di allenamento |
+| `varianti.md` | Claude (e l'utente) | le varianti di serie e tecniche, con quando usarle, evidenze e fonti |
+| `salute/` | l'utente (zip di Apple Salute) e Claude (`sintesi.md`) | dati di salute e la loro sintesi |
+
+I file `.md` qui sopra sono per Claude e per l'utente: l'app non li legge e non li scrive.
 
 Si lavora sul branch predefinito. Un commit per modifica, con un messaggio breve.
 
@@ -107,12 +113,23 @@ Si lavora sul branch predefinito. Un commit per modifica, con un messaggio breve
 - `id`: lettere, cifre, `-` e `_`, unico. Per una seduta scritta da Cowork va bene qualcosa come `cw-20261201-upper`.
 - `aggiornata` è l'ultima modifica. **Se correggi una seduta, aggiorna `aggiornata` all'ora attuale**, altrimenti la versione del telefono, più recente, la sovrascrive.
 - `kg` e `reps` sono numeri oppure `null`. `n` parte da 1.
+- Un esercizio può avere `nota`: il testo che l'utente ha scritto con il pulsante Nota (fino a 500 caratteri), per esempio un fastidio, una regolazione o la tecnica usata (drop set, rest-pause). Se un esercizio ha una nota ma nessuna serie (saltato per un dolore), `serie` è `[]`. La `nota` della seduta non è la `nota` della scheda o del programma: quelle le scrivi tu, questa l'utente. Se correggi una seduta, lasciala com'è.
 - `nome` e' quello dell'esercizio come stava in scheda quel giorno. Un nome vecchio, anche inglese, vale se e' negli `alias`.
 - Per cancellare una seduta: toglila da `sedute` e aggiungi il suo `id` a `eliminate` nello stesso file. Senza questo passaggio il telefono la rimanda su.
 - Una seduta con campi mancanti o sbagliati blocca la sincronizzazione di quel mese (l'app dice quale file): non viene mai cancellata, ma va corretta.
 
+## Obiettivo, diario, varianti e salute
+
+Sono file di testo per orientarsi. Si leggono prima di preparare un giorno.
+
+- `obiettivo.md`: l'obiettivo, i vincoli e il registro delle decisioni. Ogni decisione presa (cambio di volume, un esercizio tolto, uno scarico, una tecnica introdotta) è una riga datata in fondo, con il motivo e il livello di evidenza. Quando cambia l'obiettivo si riscrive la parte in alto e si aggiunge la riga.
+- `diario/AAAA-MM.md`: un file per mese, un blocco per giorno di allenamento: `## 2026-12-05 Upper ven 5/12` e sotto due frasi (cosa è andato bene o male, cosa si cambia). Si scrive dalle sedute, dalle note degli esercizi e dalla salute.
+- `varianti.md`: nome, spiegazione e quando usare ogni variante. Serve per scegliere, non è obbligatorio usarle.
+- `salute/`: l'utente carica lì lo zip di Apple Salute (`export.zip`). Claude non lo ricopia: scrive i numeri che servono in `salute/sintesi.md` (frequenza a riposo, HRV, sonno, corse). Mai l'`export.xml`.
+
 ## Regole per Cowork
 
+0. Prima di tutto: `obiettivo.md`, gli ultimi giorni di `diario/`, le note degli esercizi nelle ultime sedute.
 1. Leggi il file, cambia solo quello che serve, riscrivilo intero e valido (JSON, non commenti).
 2. Non cambiare mai un `id` di scheda o di seduta.
 3. Per capire come procede l'allenamento leggi gli ultimi due o tre file in `sedute/`.

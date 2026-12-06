@@ -17,6 +17,8 @@ Ogni scelta ha il suo motivo accanto. Se una scelta cambia, cambia qui prima che
 - Dopo "Serie fatta" parte il recupero e si passa da soli alla serie dopo. Finito l'esercizio si apre il prossimo da fare.
 - In cima il conto della seduta: serie fatte sul totale e una striscia di tacche, una per serie, raggruppate per esercizio.
 - Se Cowork ha preparato il giorno, sotto il conto c'e' una riga calma con la sua nota ("Preparata da Claude" in Oggi, "In programma oggi" se in La mia hai scelto la stessa scheda): testo, nessun riquadro colorato. L'esercizio preparato dice "Preparato per oggi" al posto del consiglio.
+- Ogni esercizio ha una nota, per te e per Claude: icona piccola a destra della testata (area di tocco 44), anche nelle righe chiuse, con una tacca piena quando c'e' del testo. La nota sta nella seduta e finisce nel repository. L'ultima volta che hai fatto l'esercizio, la sua nota compare sopra le serie come promemoria, solo se l'ultima volta ne hai scritta una. Una nota basta a salvare l'esercizio anche senza serie (saltato per un dolore).
+- Gli esercizi si aggiungono dal "+" tra le righe e si tolgono dal cestino dell'esercizio aperto. In fondo alla lista non c'e' piu' il pulsante "Aggiungi esercizio": c'e' l'ultimo "+". Resta il pulsante pieno solo quando la scheda e' vuota.
 - I nomi degli esercizi sono in italiano. Il nome inglese resta negli alias, cosi' una seduta gia' segnata si ritrova.
 - Lo stesso esercizio conta su tutte le schede, misurato sul carico solito di ciascuna (il piu' alto dell'ultima volta). 60 kg nel full body e 110 kg nel lower sono entrambi il solito: una giornata leggera in uno non fa scrivere "sotto il tuo solito" nell'altro. I chili sul bilanciere restano quelli della scheda.
 - Il consiglio tiene conto degli esercizi che nella scheda vengono prima: i muscoli stanno nel catalogo (`muscoli`, peso 1 o 0,5) e non compaiono da nessuna parte. Se la seduta e' quella di sempre non cambia nulla; cambia quando un esercizio prima e' andato storto, ne salti uno, o ne aggiungi uno.
@@ -43,7 +45,7 @@ Ogni scelta ha il suo motivo accanto. Se una scelta cambia, cambia qui prima che
 - Maiuscolo solo su nomi delle schede, titoli di sezione e pulsante primario, senza spaziatura larga.
 
 ## Forma
-- Raggi: 6 (tacche), 12 (pulsanti, campi, riquadri), 20 (foglio di ricerca), 999 solo la pillola del recupero.
+- Raggi: 6 (tacche), 12 (pulsanti, campi, riquadri), 20 (foglio di ricerca), 999 per la pillola del recupero e per il tondino (vedi Pulsanti).
 - Spazi su scala 4: 4, 8, 12, 16, 24, 32.
 - Ombra solo sulla pillola del recupero, l'unica cosa che galleggia.
 - Bersagli di tocco almeno 44 px; pulsanti meno e piu' 52 px; primario 56 px.
@@ -53,6 +55,7 @@ Ogni scelta ha il suo motivo accanto. Se una scelta cambia, cambia qui prima che
 - Primario: giallo pieno, uno per schermata.
 - Tonale: superficie `--sup2`, per le azioni di contorno.
 - Testo: senza fondo, per le azioni rare. In rosso se toglie qualcosa.
+- Tondino: cerchio con bordo sottile e glifo a tratto squadrato, mai pieno e mai giallo. Il "+" (28 px, area di tocco 44) sta sulla linea tra due esercizi e aggiunge un esercizio in quel punto, quindi anche in cima e in fondo alla lista. Il cestino (44 px, rosso) toglie l'esercizio aperto e chiede conferma. Il motivo: aggiungere e togliere sono gesti di contorno e si fanno nel punto in cui il cambiamento avviene, senza un pulsante con la scritta ogni volta. Il tondino e' l'unico cerchio dell'interfaccia insieme alla pillola del recupero.
 - Rosso pieno: solo dentro una conferma.
 
 ## Testi
