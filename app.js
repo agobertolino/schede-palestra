@@ -190,6 +190,20 @@
     const v = a && a.posto ? elencoIntero(s).find((x) => x.key === a.posto) : null;
     return v ? v.ex.nome : '';
   }
+  // Esercizi a turno: li indica Claude, con "alternaCon" oppure scrivendo "Alternato al ..." nella nota di tutti e due.
+  // Vale solo tra vicini e solo se il richiamo e' reciproco: una frase sola non basta a far saltare la seduta.
+  function richiama(s, a, vb) {
+    const posto = alPosto(s, vb.key); // un esercizio cambiato oggi risponde anche al nome di quello che sostituisce
+    if (a.alternaCon) return a.alternaCon === posto || stessoEsercizio({ nome: a.alternaCon }, vb.ex);
+    const m = /\balternat[oaie]\s+(?:al|allo|alla|all'|ai|agli|alle|con)\s*([^.,;:]+)/i.exec(String(a.nota || ''));
+    const parole = m ? norm(m[1]).split(' ').filter(Boolean) : [];
+    return !!parole.length && [vb.ex.nome, posto].some((n) => norm(n).split(' ')[0] === parole[0]);
+  }
+  function compagno(s, key, lista) {
+    if (bozzaDi(s.id).unoAllaVolta) return null;
+    const i = lista.findIndex((v) => v.key === key);
+    return i < 0 ? null : [lista[i - 1], lista[i + 1]].find((v) => v && richiama(s, lista[i].ex, v) && richiama(s, v.ex, lista[i])) || null;
+  }
   // Tolti oggi e non sostituiti: si vedono in fondo e si possono rimettere.
   function saltati(s) {
     const b = bozzaDi(s.id);
@@ -249,6 +263,7 @@
         serie: Math.min(12, Math.max(1, parseInt(e.serie, 10) || (t ? nSerie(t) : 3))),
         reps: e.reps !== undefined && e.reps !== null && String(e.reps).trim() ? String(e.reps).trim() : (t && t.reps) || '8-12',
         nota: typeof e.nota === 'string' ? e.nota : '',
+        alternaCon: typeof e.alternaCon === 'string' ? e.alternaCon.trim() : '',
         alias: [...new Set([...(Array.isArray(e.alias) ? e.alias : []), ...(t ? [t.nome].concat(t.alias || []) : [])])]
           .filter((x) => typeof x === 'string' && x !== e.nome.trim())
       };
@@ -916,7 +931,11 @@
     }
     const g = giornoDi(s);
     const eti = tab === 'oggi' ? 'Preparata da Claude' + (s.nome !== 'Oggi' ? ': ' + s.nome : '') : 'In programma oggi';
-    const prog = g ? '<p class="riep-prog da-claude"><b>' + esc(eti) + '</b>' + (g.nota ? esc(String(g.nota)) : '') + '</p>' : '';
+    // A seduta iniziata la nota del giorno si accorcia a una riga; un tocco la apre o la richiude.
+    const chiusa = !progAperta;
+    const prog = !g ? '' : g.nota && fatte > 0
+      ? '<button type="button" class="riep-prog da-claude' + (chiusa ? ' chiusa' : '') + '" data-az="prog" aria-expanded="' + !chiusa + '"><b>' + esc(eti) + '</b><span>' + esc(String(g.nota)) + '</span></button>'
+      : '<p class="riep-prog da-claude"><b>' + esc(eti) + '</b>' + (g.nota ? esc(String(g.nota)) : '') + '</p>';
     // In "La mia" il nome dice da dove si e' partiti, e si puo' cambiare.
     const testa = tab === 'mia' ? htmlTestaMia(s) : '';
     return '<section class="riepilogo" aria-label="Avanzamento della seduta">' + testa + '<div class="riep-riga">' +
@@ -956,6 +975,13 @@
         : '<button type="button" class="btn" data-az="applica">Applica</button>') + '</div>';
   }
 
+  // Corpo libero (trazioni, flessioni): il peso e' una zavorra, non un carico. La riga resta nascosta finche' non serve.
+  const corpoLibero = (ex) => { const c = trova(ex.nome); return !!c && c.attrezzo === 'Corpo libero' && !/zavorr/i.test(ex.nome); };
+  const zavorra = {};          // chiavi degli esercizi con la riga del peso aperta a mano
+  const conPeso = (v, prev) => !corpoLibero(v.ex) || !!zavorra[v.key] ||
+    v.righe.some((r) => (num(r.kg) || 0) > 0) || !!(prev && prev.serie.some((x) => (num(x.kg) || 0) > 0));
+  let progAperta = false;      // nota del giorno (di Claude) letta per intero
+
   function htmlPasso(campo, eti, unita, val, cosa) {
     return '<div class="passo"><label for="in-' + campo + '">' + eti + (unita ? '<small>' + unita + '</small>' : '') + '</label>' +
       '<button type="button" class="passo-btn" data-az="passo" data-campo="' + campo + '" data-d="-1" aria-label="Diminuisci ' + cosa + '">' + ICONA.meno + '</button>' +
@@ -985,7 +1011,9 @@
 
     const prev = precedente(s, ex);
     h += '<div class="es-corpo">';
-    if (ex.nota) h += '<p class="es-nota' + (s.id === 'oggi' ? ' da-claude' : '') + '">' + esc(ex.nota) + '</p>';
+    const posto = alPosto(s, key);
+    if (posto) h += '<p class="es-posto">Al posto di <b>' + esc(posto) + '</b></p>';
+    if (ex.nota) h += '<p class="es-nota' + (s.id === 'oggi' ? ' da-claude' : '') + '">' + (posto ? 'Nota per ' + esc(posto) + ': ' : '') + esc(ex.nota) + '</p>';
     h += '<p class="es-ultima"><span>' + (prev && prev.data ? 'Ultima volta, ' + esc(fmtDataBreve(prev.data)) : 'Ultima volta') + '</span>' +
       '<b>' + (prev ? esc(prev.serie.map(breveSerie).join(' · ')) : 'nessun dato') + '</b></p>';
     const pn = ultimaNota(s, ex);
@@ -997,18 +1025,25 @@
       h += '<p class="nota-oggi"><span>Nota di oggi</span>' + esc(nota) + '</p>';
     }
     h += htmlConsiglio(s, v);
+    const altro = compagno(s, key, statoSeduta(s));
+    if (altro && !altro.completo && !completo) {
+      h += '<div class="es-turno"><p>A turno con <b>' + esc(altro.ex.nome) + '</b></p><button type="button" class="btn-testo" data-az="uno-alla-volta">Uno alla volta</button></div>';
+    }
 
     const att = indiceAttivo(v);
+    const mostraPeso = conPeso(v, prev);
     h += '<ol class="serie-lista">';
     righe.forEach((r, j) => {
       if (j === att) {
         h += '<li class="serie-attiva" data-j="' + j + '">' +
           '<p class="ed-titolo"><span class="tacca-n' + (r.fatta ? ' piena' : '') + '" aria-hidden="true">' + (j + 1) + '</span>' +
-          '<span>Serie ' + (j + 1) + ' di ' + n + '</span>' + (r.fatta ? '<span class="ed-stato">fatta</span>' : '') + '</p>' +
-          htmlPasso('kg', 'Peso', 'kg', r.kg, 'il peso') +
+          '<span>Serie ' + (j + 1) + ' di ' + n + '</span>' + (r.fatta ? '<span class="ed-stato">fatta</span>' : '') +
+          (mostraPeso ? '' : '<button type="button" class="btn-testo zavorra" data-az="zavorra">' + ICONA.piu + 'Zavorra</button>') + '</p>' +
+          (mostraPeso ? htmlPasso('kg', 'Peso', 'kg', r.kg, 'il peso') : '') +
           htmlPasso('reps', tempo ? 'Tempo' : 'Reps', tempo ? 'sec' : '', r.reps, tempo ? 'il tempo' : 'le ripetizioni') +
           (r.fatta
-            ? '<button type="button" class="btn btn-tonale piena" data-az="non-fatta">Segna da fare</button>'
+            ? '<button type="button" class="btn btn-tonale piena" data-az="corretta">Conferma</button>' +
+              '<button type="button" class="btn-testo piena" data-az="non-fatta">Segna da fare</button>'
             : '<button type="button" class="btn btn-pri piena" data-az="fatta">Serie fatta<span class="sr-only">, serie ' + (j + 1) + ' di ' + n + '</span></button>') + '</li>';
       } else {
         h += '<li><button type="button" class="serie-riga' + (r.fatta ? ' fatta' : '') + '" data-az="serie" data-j="' + j + '">' +
@@ -1030,7 +1065,7 @@
         '<button type="button" class="btn btn-tonale" data-az="togli-annulla">Annulla</button>' +
         '<button type="button" class="btn btn-rosso" data-az="togli-ok">Togli</button></div></div>';
     } else {
-      h += '<div class="es-piede"><button type="button" class="tondino rosso" data-az="togli-ex" aria-label="Togli ' + esc(ex.nome) + ' dalla seduta di oggi" title="Togli l\'esercizio">' + ICONA.cestino + '</button></div>';
+      h += '<div class="es-piede"><button type="button" class="btn btn-tonale" data-az="cambia-ex">Cambia esercizio</button><button type="button" class="tondino rosso" data-az="togli-ex" aria-label="Togli ' + esc(ex.nome) + ' dalla seduta di oggi" title="Togli l\'esercizio">' + ICONA.cestino + '</button></div>';
     }
     return h + '</div>' + dopoQui + '</li>';
   }
@@ -1111,16 +1146,55 @@
   function annuncia(testo) { const a = $('#annuncio'); if (a) a.textContent = testo; }
 
   const riduciMovimento = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-  // Porta l'esercizio appena aperto sotto la testata, se e' finito fuori vista.
-  function portaInVista() {
+  // Quanto spazio libero c'e' in basso: sopra la fascia del recupero, sopra la pillola, oppure il bordo dello schermo
+  // (meno l'area sicura di iPhone). E' la riga sotto cui il pulsante della serie non deve mai finire.
+  let sondaBasso = null;
+  function areaSicuraBasso() {
+    if (!sondaBasso) {
+      sondaBasso = document.createElement('div');
+      sondaBasso.style.cssText = 'position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none';
+      document.body.appendChild(sondaBasso);
+    }
+    return sondaBasso.offsetHeight;
+  }
+  function limiteBasso() {
+    if (!elDock.hidden) return elDock.getBoundingClientRect().top;
+    if (!elPillola.hidden) return elPillola.getBoundingClientRect().top;
+    return window.innerHeight - areaSicuraBasso();
+  }
+  const MARGINE_PULSANTE = 12;
+  // Di quanto scorrere (in px, positivo = verso il basso) perche' il pulsante della serie attiva stia sopra la fascia
+  // e sotto la striscia fissa. 0 se e' gia' al suo posto. "gia" e' lo scorrimento che verra' applicato prima (default 0).
+  function scartoSerieAttiva(gia) {
+    const b = main.querySelector('.serie-attiva .btn');
+    if (!b) return 0;
+    const r = b.getBoundingClientRect();
+    const top = r.top - (gia || 0), bottom = r.bottom - (gia || 0);
+    const limite = limiteBasso() - MARGINE_PULSANTE;
+    if (bottom > limite) return bottom - limite;
+    const st = main.querySelector('.striscia-fissa');
+    const alto = (st ? st.getBoundingClientRect().bottom : $('.top').offsetHeight) + 8;
+    if (top < alto) return top - alto;
+    return 0;
+  }
+  // Scorrimento minimo e istantaneo: il pulsante "Serie fatta" non e' mai coperto dalla fascia e non si muove sotto il pollice.
+  function tieniSerieAttiva() {
+    const d = scartoSerieAttiva(0);
+    if (Math.abs(d) > 1) window.scrollTo(0, Math.max(0, window.scrollY + d));
+  }
+  // Porta l'esercizio appena aperto sotto la testata, se e' finito fuori vista; poi tiene il pulsante sopra la fascia.
+  function portaInVista(subito) {
     const el = main.querySelector('.es.aperto');
     if (!el) return;
     const r = el.getBoundingClientRect();
     const testa = $('.top').offsetHeight;
     const sotto = elDock.hidden ? 0 : elDock.offsetHeight;
-    if (r.top < testa + 8 || r.top > (window.innerHeight - sotto) * 0.5) {
-      window.scrollTo({ top: window.scrollY + r.top - testa - 8, behavior: riduciMovimento.matches ? 'auto' : 'smooth' });
-    }
+    let sposta = 0;
+    if (r.top < testa + 8 || r.top > (window.innerHeight - sotto) * 0.5) sposta = r.top - testa - 8;
+    // Il pulsante vince sul nome: se la scheda e' alta, il nome puo' uscire in alto ma "Serie fatta" resta toccabile.
+    const extra = scartoSerieAttiva(sposta);
+    if (extra > 0) sposta += extra;
+    if (Math.abs(sposta) > 1) window.scrollTo({ top: Math.max(0, window.scrollY + sposta), behavior: subito || riduciMovimento.matches ? 'auto' : 'smooth' });
   }
 
   function apriEsercizio(key) {
@@ -1131,9 +1205,10 @@
     confermaTogli = null;
     notaAperta = null;
     ridisegna();
-    if (era !== key) portaInVista();
+    if (era !== key) portaInVista(); else tieniSerieAttiva();
   }
 
+  let ultimaFatta = 0;
   function segna(key, j, fatta) {
     const s = corrente();
     const v = voce(s, key);
@@ -1143,7 +1218,7 @@
     righe[j].fatta = fatta;
     autosalva(s);
     confermaTogli = null;
-    if (!fatta) { serieAttiva = j; ridisegna(); return; }
+    if (!fatta) { serieAttiva = j; ridisegna(); tieniSerieAttiva(); return; }
     // Le serie dopo, se hanno ancora un campo vuoto (esercizio nuovo, niente storico), partono da questa.
     righe.slice(j + 1).forEach((r) => {
       if (r.fatta) return;
@@ -1162,11 +1237,14 @@
       aperto[s.id] = prossimo ? prossimo.key : '';
       cambia = true;
     }
+    const altro = compagno(s, key, lista);
+    if (altro && !altro.completo) { aperto[s.id] = altro.key; cambia = true; }
     if (finita) fermaTimer(); else avviaTimer();
     annuncia('Serie ' + (j + 1) + ' di ' + righe.length + ' fatta. ' + (finita ? 'Seduta completa.' : 'Recupero ' + mmss(durata) + '.'));
     ridisegna();
     if (finita) window.scrollTo({ top: 0, behavior: riduciMovimento.matches ? 'auto' : 'smooth' });
-    else if (cambia) portaInVista();
+    else if (cambia) portaInVista(true);
+    else tieniSerieAttiva();
     const b = main.querySelector('[data-az="fatta"]');
     if (b) b.focus({ preventScroll: true });
   }
@@ -1207,6 +1285,7 @@
     });
     autosalva(s);
     ridisegna();
+    tieniSerieAttiva();
   }
 
   // Aggiunge (d = 1) o toglie (d = -1) l'ultima serie di un esercizio, solo per la seduta di oggi.
@@ -1227,6 +1306,7 @@
     serieAttiva = null;
     autosalva(s);
     ridisegna();
+    tieniSerieAttiva();
   }
 
   function togliEsercizio(key) {
@@ -1264,15 +1344,35 @@
   let dlgDopo = '';
   let dlgModo = 'seduta'; // 'seduta' (solo oggi) | 'scheda' (modifica la scheda)
   let dlgGruppo = '';
+  let dlgGruppoMio = false; // gruppo scelto a mano nel foglio
+  let dlgPosto = null;     // esercizio che si sta cambiando (modo 'cambia')
   function renderGruppi() {
     const gruppi = [...new Set(voci().map((c) => c.gruppo))];
     $('#dlg-gruppi').innerHTML = ['', ...gruppi].map((g) =>
       '<button type="button" class="chip" data-g="' + esc(g) + '" aria-pressed="' + (g === dlgGruppo) + '">' + esc(g || 'Tutti') + '</button>').join('');
   }
+  // Per "Cambia esercizio": prima quelli che allenano gli stessi muscoli e, a pari merito, con un altro attrezzo
+  // (di solito si cambia perche' quello e' occupato). Restano fuori quelli gia' in seduta.
+  function perSomiglianza(ris, ex, ordina) {
+    const c = trova(ex.nome);
+    const inSeduta = elenco(corrente()).map((v) => (trova(v.ex.nome) || v.ex).nome);
+    const lista = ris.filter((x) => !inSeduta.includes(x.nome));
+    if (!ordina || !c || !c.muscoli) return lista;
+    const voto = (x) => {
+      const m = x.muscoli || {};
+      const chiavi = new Set([...Object.keys(m), ...Object.keys(c.muscoli)]);
+      let diff = 0;
+      chiavi.forEach((k) => { diff += Math.abs((m[k] || 0) - (c.muscoli[k] || 0)); });
+      return diff + (x.attrezzo === c.attrezzo ? 0.1 : 0);
+    };
+    return lista.map((x) => ({ x, v: voto(x) })).sort((a, b) => a.v - b.v || a.x.nome.localeCompare(b.x.nome)).map((o) => o.x);
+  }
   function renderRisultati() {
     const q = $('#dlg-nome').value;
     const scelto = trova(q);
-    const ris = cerca(q, dlgGruppo).slice(0, 60);
+    let ris = cerca(q, dlgGruppo);
+    if (dlgPosto) ris = perSomiglianza(ris, dlgPosto.ex, !q.trim());
+    ris = ris.slice(0, 60);
     let h = '';
     if (q.trim() && !scelto) {
       h += '<li><button type="button" class="ris" data-nome="' + esc(q.trim()) + '" aria-pressed="true"><span><b>Usa "' + esc(q.trim()) + '"</b>' +
@@ -1290,16 +1390,22 @@
   function apriAggiungi(dopo, modo) {
     dlgDopo = dopo;
     dlgModo = modo || 'seduta';
-    dlgGruppo = '';
+    // "Cambia esercizio": parte dal gruppo di quello che si lascia, finche' non si scrive qualcosa.
+    dlgPosto = dlgModo === 'cambia' ? voce(corrente(), dopo) : null;
+    const cPosto = dlgPosto && trova(dlgPosto.ex.nome);
+    dlgGruppo = cPosto && cPosto.gruppo !== 'Altri' ? cPosto.gruppo : '';
+    dlgGruppoMio = false;
     $('#dlg-form').reset();
     $('#dlg-errore').hidden = true;
-    $('#dlg-titolo').textContent = dlgModo === 'scheda' ? 'Aggiungi alla scheda' : 'Aggiungi esercizio';
+    $('#dlg-titolo').textContent = dlgPosto ? 'Al posto di ' + dlgPosto.ex.nome : dlgModo === 'scheda' ? 'Aggiungi alla scheda' : 'Aggiungi esercizio';
+    dlg.classList.toggle('cambia', !!dlgPosto);
+    $('#dlg-form [type="submit"]').textContent = dlgPosto ? 'Cambia' : 'Aggiungi';
     renderGruppi();
     renderRisultati();
     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
     adattaFoglio();
     $('#dlg-risultati').scrollTop = 0;
-    $('#dlg-nome').focus();
+    if (dlgPosto) $('#dlg-annulla').focus(); else $('#dlg-nome').focus(); // le alternative si leggono senza tastiera davanti
   }
   // Con la tastiera aperta lo schermo visibile si riduce: il foglio lo segue, cosi' "Aggiungi" resta raggiungibile.
   function adattaFoglio() {
@@ -1333,6 +1439,7 @@
       ultimoReps: t && Array.isArray(t.ultimoReps) ? t.ultimoReps : [],
       alias
     };
+    if (dlgPosto) { sostituisci(dlgPosto, ex); return; }
     if (dlgModo === 'scheda') {
       const sc = schede.find((x) => x.id === modificaId);
       if (sc) { modificaScheda(sc, () => sc.esercizi.splice(dlgDopo + 1, 0, ex)); edAperto = dlgDopo + 1; }
@@ -1881,6 +1988,42 @@
   let schedeInAttesa = false;
 
   function scriviColl() { if (coll) scrivi(K.sync, coll); }
+  // Mette un esercizio al posto di un altro, solo per oggi: stessa posizione, serie rimaste, reps e nota.
+  // Le serie gia' fatte restano all'esercizio con cui le hai fatte.
+  function sostituisci(v, ex) {
+    const s = corrente();
+    const b = bozzaDi(s.id);
+    const righe = righeDi(s, v.key, v.ex, true);
+    const fatte = righe.filter((x) => x.fatta);
+    const vecchio = aggiunto(s, v.key);
+    const nuovo = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      dopo: v.key,
+      posto: vecchio ? vecchio.posto || '' : v.key,
+      ex: Object.assign(ex, { serie: righe.length - fatte.length || nSerie(v.ex), reps: v.ex.reps, nota: v.ex.nota || '', alternaCon: v.ex.alternaCon || '' })
+    };
+    const key = chiaveAggiunto(nuovo);
+    if (fatte.length) {
+      b.esercizi[v.key] = fatte;
+    } else {
+      delete b.esercizi[v.key];
+      if (b.note && b.note[v.key]) { b.note[key] = b.note[v.key]; delete b.note[v.key]; }
+      if (vecchio) {
+        // Era gia' un'aggiunta di oggi: sparisce, e chi stava dopo di lei segue quella nuova.
+        nuovo.dopo = vecchio.dopo;
+        b.aggiunti = b.aggiunti.filter((a) => a !== vecchio);
+        b.aggiunti.forEach((a) => { if (a.dopo === v.key) a.dopo = key; });
+      } else b.rimossi = (b.rimossi || []).concat(v.key);
+    }
+    b.aggiunti = (b.aggiunti || []).concat(nuovo);
+    aperto[s.id] = key;
+    serieAttiva = null; confermaTogli = null; notaAperta = null;
+    autosalva(s);
+    scrivi(K.bozza, bozza);
+    chiudiAggiungi();
+    ridisegna();
+    portaInVista();
+  }
   function segnaEliminata(x) {
     if (!x || !RE_ID.test(String(x.id))) return;
     eliminate[x.id] = String(x.data).slice(0, 7);
@@ -2271,11 +2414,30 @@
   const AZIONI = {
     // Allenamento
     'apri': (t, key) => apriEsercizio(key),
-    'serie': (t) => { serieAttiva = Number(t.dataset.j); confermaTogli = null; ridisegna(); const i = main.querySelector('.serie-attiva .btn'); if (i) i.focus({ preventScroll: true }); },
+    'serie': (t) => { serieAttiva = Number(t.dataset.j); confermaTogli = null; ridisegna(); tieniSerieAttiva(); const i = main.querySelector('.serie-attiva .btn'); if (i) i.focus({ preventScroll: true }); },
     'passo': (t, key) => passo(key, Number(t.closest('.serie-attiva').dataset.j), t.dataset.campo, Number(t.dataset.d)),
-    'fatta': (t, key) => segna(key, Number(t.closest('.serie-attiva').dataset.j), true),
+    'fatta': (t, key) => {
+      // Il pulsante della serie dopo compare nello stesso punto: un doppio tocco non deve segnarne due.
+      const ora = Date.now();
+      if (ora - ultimaFatta >= 0 && ora - ultimaFatta < 700) return;
+      ultimaFatta = ora;
+      segna(key, Number(t.closest('.serie-attiva').dataset.j), true);
+    },
+    'corretta': (t, key) => {
+      const s = corrente();
+      serieAttiva = null;
+      const lista = statoSeduta(s);
+      const io = lista.findIndex((v) => v.key === key);
+      if (lista[io] && lista[io].completo) {
+        const poi = lista.slice(io).find((v) => !v.completo) || lista.find((v) => !v.completo);
+        aperto[s.id] = poi ? poi.key : '';
+        ridisegna(); portaInVista();
+      } else { ridisegna(); tieniSerieAttiva(); }
+    },
     'non-fatta': (t, key) => segna(key, Number(t.closest('.serie-attiva').dataset.j), false),
     'applica': (t, key) => applicaConsiglio(key),
+    'zavorra': (t, key) => { zavorra[key] = true; ridisegna(); tieniSerieAttiva(); },
+    'prog': () => { progAperta = !progAperta; ridisegna(); },
     'nota': (t, key) => {
       const s = corrente();
       const apri = notaAperta !== key;
@@ -2286,6 +2448,8 @@
     },
     'piu-serie': (t, key) => cambiaSerie(key, 1),
     'meno-serie': (t, key) => cambiaSerie(key, -1),
+    'uno-alla-volta': () => { bozzaDi(corrente().id).unoAllaVolta = true; scrivi(K.bozza, bozza); ridisegna(); },
+    'cambia-ex': (t, key) => apriAggiungi(key, 'cambia'),
     'togli-ex': (t, key) => {
       // Senza serie fatte non si perde niente e si puo' rimettere: nessuna domanda.
       const s = corrente();
@@ -2508,16 +2672,23 @@
   elPillola.addEventListener('click', () => {
     if (elPillola.classList.contains('finito')) { fermaTimer(); return; }
     ridotto = false; scrivi(K.ridotto, false); mostraTimer();
+    tieniSerieAttiva();
     $('#timer-riduci').focus({ preventScroll: true });
   });
 
-  $('#dlg-nome').addEventListener('input', () => { $('#dlg-errore').hidden = true; renderRisultati(); });
+  $('#dlg-nome').addEventListener('input', () => {
+    $('#dlg-errore').hidden = true;
+    // Nel cambio il gruppo e' gia' scelto da noi: appena si scrive un nome si cerca ovunque.
+    if (dlgPosto && !dlgGruppoMio && dlgGruppo) { dlgGruppo = ''; renderGruppi(); }
+    renderRisultati();
+  });
   // "Cerca" sulla tastiera la chiude e lascia vedere i risultati: aggiungere e' solo del pulsante, se no "Curl" diventava un esercizio.
   $('#dlg-nome').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
   $('#dlg-gruppi').addEventListener('click', (e) => {
     const b = e.target.closest('[data-g]');
     if (!b) return;
     dlgGruppo = b.dataset.g;
+    dlgGruppoMio = true;
     renderGruppi();
     renderRisultati();
     $('#dlg-risultati').scrollTop = 0;
@@ -2526,6 +2697,7 @@
     const b = e.target.closest('[data-nome]');
     if (!b) return;
     $('#dlg-nome').value = b.dataset.nome;
+    if (dlgPosto) { confermaAggiungi(); return; } // cambiare e' un tocco solo
     $('#dlg-errore').hidden = true;
     renderRisultati();
     // La tastiera si chiude, cosi' serie, reps e "Aggiungi" tornano visibili.
@@ -2592,6 +2764,9 @@
     versione = await versioneApp();
     render();
     mostraTimer();
+    // All'apertura: se la serie da segnare e' finita sotto il bordo (schermi bassi) o sotto la fascia, si scorre il minimo.
+    tieniSerieAttiva();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (window.scrollY === 0 || timer) tieniSerieAttiva(); });
     if (coll) sincronizza();
     // Dopo "Aggiorna l'app" la pagina si e' ricaricata: dice come e' andata.
     const ag = leggi(K.aggiornamento, null);

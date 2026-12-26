@@ -273,6 +273,19 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 .nota-campo textarea { width: 100%; min-height: 84px; padding: 10px 12px; border: 1.5px solid var(--linea-forte); border-radius: var(--r-m); background: var(--campo); color: var(--txt); font: 400 1rem/1.4 var(--font); resize: vertical; }
 .det-nota { margin: -4px 0 10px; font-size: var(--t-s); color: var(--sub); white-space: pre-line; overflow-wrap: anywhere; }
 
+button.riep-prog { display: block; width: 100%; padding: 8px 0; margin-top: 6px; border: 0; background: none; text-align: left; font: inherit; font-size: var(--t-s); }
+button.riep-prog.chiusa span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
+.ed-titolo .zavorra { margin: -6px -8px -6px auto; min-height: 44px; padding: 0 10px; font-weight: 500; color: var(--sub); }
+.ed-titolo .zavorra .ico { width: 16px; height: 16px; }
+.serie-attiva .btn-testo.piena { width: 100%; justify-content: center; margin-top: 4px; }
+.es-posto { margin-bottom: 10px; font-size: var(--t-s); color: var(--sub); }
+.es-posto b { font-weight: 600; color: var(--txt); }
+.es-turno { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: var(--t-s); color: var(--sub); }
+.es-turno b { font-weight: 600; color: var(--txt); }
+.es-turno .btn-testo { flex: none; margin-right: -10px; }
+.foglio.cambia .foglio-piede .campo { display: none; }
+.foglio.cambia .foglio-piede .btn { flex: 1; grid-column: 1 / -1; }
+
 .saltati { margin: -24px 0 40px; }
 .saltati li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; color: var(--sub); }
 .saltati .btn-testo { flex: none; margin-right: -10px; }
