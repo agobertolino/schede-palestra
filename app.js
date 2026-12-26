@@ -871,7 +871,7 @@
     }
     const g = giornoDi(s);
     const eti = tab === 'oggi' ? 'Preparata da Claude' + (s.nome !== 'Oggi' ? ': ' + s.nome : '') : 'In programma oggi';
-    const prog = g ? '<p class="riep-prog"><b>' + esc(eti) + '</b>' + (g.nota ? esc(String(g.nota)) : '') + '</p>' : '';
+    const prog = g ? '<p class="riep-prog da-claude"><b>' + esc(eti) + '</b>' + (g.nota ? esc(String(g.nota)) : '') + '</p>' : '';
     // In "La mia" il nome dice da dove si e' partiti, e si puo' cambiare.
     const testa = tab === 'mia' ? htmlTestaMia(s) : '';
     return '<section class="riepilogo" aria-label="Avanzamento della seduta">' + testa + '<div class="riep-riga">' +
@@ -897,7 +897,7 @@
 
   function htmlConsiglio(s, v) {
     if (righeProgramma(s, v.ex)) {
-      return '<div class="consiglio"><p><b>Preparato per oggi</b>Carichi e reps già inseriti dal programma.</p></div>';
+      return ''; // carichi e reps preparati sono gia' nelle serie, e la nota di Claude e' sopra
     }
     const sug = consiglio(s, v.ex, v.righe);
     if (!sug) return '';
@@ -906,7 +906,7 @@
       const p = sug.piano(j);
       return (p.kg === null || num(r.kg) === p.kg) && num(r.reps) === p.reps;
     });
-    return '<div class="consiglio"><p><b>' + esc(sug.eti || 'Consiglio') + '</b>' + esc(sug.testo) + '</p>' +
+    return '<div class="consiglio da-claude"><p><b>' + esc(sug.eti || 'Consiglio') + '</b>' + esc(sug.testo) + '</p>' +
       (!daFare.length ? '' : applicato ? '<span class="applicato">Applicato</span>'
         : '<button type="button" class="btn" data-az="applica">Applica</button>') + '</div>';
   }
@@ -925,11 +925,12 @@
     const nota = notaDi(s, key).trim();
     const sotto = (completo ? righe.map(breveSerie).join(' · ') : schema(ex) + (n !== nSerie(ex) ? ' · oggi ' + n + ' serie' : '')) + (nota && !apertoOra ? ' · con nota' : '');
     const aggiungiQui = (dopo, quale, su) => '<button type="button" class="piu' + (su ? ' su' : '') + '" data-az="aggiungi-ex" data-dopo="' + esc(dopo) + '" aria-label="' + esc(quale) + '"><span class="piu-c">' + ICONA.piu + '</span></button>';
-    let h = '<li class="es' + (apertoOra ? ' aperto' : '') + (completo ? ' completo' : '') + '" data-key="' + esc(key) + '">' +
+    let h = '<li class="es' + (apertoOra ? ' aperto' : '') + (completo ? ' completo' : fatte ? ' corso' : '') + '" data-key="' + esc(key) + '">' +
       (primo ? aggiungiQui('', 'Aggiungi un esercizio all\'inizio', true) : '') +
       '<h2 class="es-h"><button type="button" class="es-testa" data-az="apri" aria-expanded="' + apertoOra + '">' +
       '<span class="es-nome">' + esc(ex.nome) + '</span>' +
-      '<span class="tacche" aria-hidden="true">' + righe.map((r) => '<i' + (r.fatta ? ' class="piena"' : '') + '></i>').join('') + '</span>' +
+      (completo && !apertoOra ? '<span class="es-spunta" aria-hidden="true">' + ICONA.spunta + '</span>'
+        : '<span class="tacche" aria-hidden="true">' + righe.map((r) => '<i' + (r.fatta ? ' class="piena"' : '') + '></i>').join('') + '</span>') +
       '<span class="es-sotto">' + esc(sotto) + '</span>' +
       '<span class="sr-only">, ' + fatte + ' di ' + n + ' serie fatte</span></button>' +
       '<button type="button" class="nota-btn' + (nota ? ' piena' : '') + '" data-az="nota" aria-expanded="' + (notaAperta === key) + '" aria-label="' + (nota ? 'Nota su ' : 'Aggiungi una nota su ') + esc(ex.nome) + '">' +
@@ -939,7 +940,7 @@
 
     const prev = precedente(s, ex);
     h += '<div class="es-corpo">';
-    if (ex.nota) h += '<p class="es-nota">' + esc(ex.nota) + '</p>';
+    if (ex.nota) h += '<p class="es-nota' + (s.id === 'oggi' ? ' da-claude' : '') + '">' + esc(ex.nota) + '</p>';
     h += '<p class="es-ultima"><span>' + (prev && prev.data ? 'Ultima volta, ' + esc(fmtDataBreve(prev.data)) : 'Ultima volta') + '</span>' +
       '<b>' + (prev ? esc(prev.serie.map(breveSerie).join(' · ')) : 'nessun dato') + '</b></p>';
     const pn = ultimaNota(s, ex);

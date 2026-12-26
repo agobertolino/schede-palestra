@@ -19,12 +19,12 @@
 
   /* Tema scuro: ghisa */
   --bg: #121110;
-  --sup: #1b1a18;
-  --sup2: #272522;
-  --sup3: #35322e;
-  --campo: #121110;
+  --sup: #1e1c1a;
+  --sup2: #2b2824;
+  --sup3: #38342f;
+  --campo: #0b0a09;
   --linea: #33302c;
-  --linea-forte: #77726a;
+  --linea-forte: #8d877d;
   --txt: #f3f0e9;
   --sub: #aaa499;
   --acc: #ffd21f;
@@ -36,6 +36,10 @@
   --err-fill: #c4352b;
   --inv: #f3f0e9;
   --su-inv: #121110;
+  --inv-sub: #4a463f;
+  --claude: #8cb4dc;
+  --claude-bg: #18222c;
+  --fatto-bg: #2e2810;
   --velo: rgba(0, 0, 0, 0.62);
   color-scheme: dark;
 }
@@ -43,8 +47,8 @@
   /* Tema chiaro: carta. Il giallo prende un bordo ambra perche' su carta non stacca. */
   --bg: #f2efe8;
   --sup: #fffdf9;
-  --sup2: #e6e2d8;
-  --sup3: #d6d1c5;
+  --sup2: #ebe7dc;
+  --sup3: #ddd8ca;
   --campo: #fffdf9;
   --linea: #d6d0c4;
   --linea-forte: #7d776b;
@@ -59,6 +63,10 @@
   --err-fill: #b3261e;
   --inv: #1b1915;
   --su-inv: #f2efe8;
+  --inv-sub: #cfc9bb;
+  --claude: #234f7d;
+  --claude-bg: #e4ecf4;
+  --fatto-bg: #f6e6a2;
   --velo: rgba(27, 25, 21, 0.5);
   color-scheme: light;
 }
@@ -125,10 +133,12 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 
 @media (hover: hover) {
   .btn-pri:hover:not(:disabled) { background: var(--acc-premuto); }
-  .btn-tonale:hover:not(:disabled), .passo-btn:hover, .dock-durata:hover { background: var(--sup3); }
-  .btn-testo:hover, .btn-ico:hover, .riga-nav:hover, .ris:hover, .nota-btn:hover { background: var(--sup2); }
+  .btn-tonale:hover:not(:disabled), .dock-durata:hover { background: var(--sup3); }
+  .btn-testo:hover, .btn-ico:hover, .riga-nav:hover, .ris:hover, .es:not(.aperto) .nota-btn:hover, .passo-btn:hover { background: var(--sup2); }
   .piu:hover .piu-c, .tondino:hover { background: var(--sup2); }
-  .tab:hover, .es-testa:hover .es-nome, .ed-testa:hover .es-nome { color: var(--txt); }
+  .tab:hover { color: var(--txt); }
+  .es:not(.aperto) .es-testa:hover { background: var(--sup2); }
+  .es.completo:not(.aperto) .es-testa:hover { background: none; }
   .serie-riga:hover { border-color: var(--linea-forte); }
 }
 
@@ -149,8 +159,8 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 .riep-info strong { display: block; color: var(--txt); font-weight: 600; font-size: var(--t-m); }
 .riep-testa { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -8px -10px 12px 0; }
 .riep-nome { min-width: 0; font: 700 1.5rem/1.1 var(--font-num); text-transform: uppercase; overflow-wrap: anywhere; }
-.riep-prog { margin-top: 14px; font-size: var(--t-s); line-height: 1.35; color: var(--sub); }
-.riep-prog b { display: block; font-weight: 600; color: var(--txt); }
+.riep-prog { margin-top: 14px; font-size: var(--t-s); line-height: 1.35; }
+.riep-prog b::after { content: '\A'; white-space: pre; }
 .striscia-fissa { position: sticky; top: var(--top-h, 57px); z-index: 10; margin: 4px -16px 0; padding: 10px 16px; background: var(--bg); }
 .striscia-fissa.fissa { border-bottom: 1px solid var(--linea); }
 .striscia { display: flex; gap: 6px; }
@@ -159,28 +169,52 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 .striscia i { flex: 1; height: 8px; min-width: 2px; background: var(--sup2); border: 1px solid var(--linea-forte); border-radius: 2px; }
 .striscia i.piena { background: var(--acc); border-color: var(--acc-bordo); }
 
-/* ---------- Allenamento: esercizi ---------- */
-.esercizi { border-top: 1px solid var(--linea); margin: 14px 0 44px; }
-.es { position: relative; border-bottom: 1px solid var(--linea); }
-.es.aperto { margin: 8px -8px; padding: 0 16px 16px; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-m); }
+/* ---------- Allenamento: le carte degli esercizi ----------
+   Lo stato e' il riempimento: da fare = solo contorno, iniziata = piastra col bordo gesso, fatta = giallo spento
+   con il tassello pieno, aperta = testata in gesso. Il giallo grande resta uno solo: "Serie fatta". */
+.esercizi { display: grid; gap: 16px; margin: 26px 0 48px; }
+.es { position: relative; border: 1.5px solid var(--linea-forte); border-radius: var(--r-m); }
 .es-h { position: relative; font: inherit; }
-.es-h .es-testa, .es.aperto .es-h .es-testa { padding-right: 40px; }
 .es-testa, .ed-testa { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; min-height: 64px; padding: 10px 0; border: 0; background: none; text-align: left; }
+.es-testa { padding: 10px 46px 10px 14px; border-radius: 10px; }
 .es-nome { font: 600 var(--t-l)/1.15 var(--font-num); }
 .es-sotto { grid-column: 1; font-size: var(--t-s); color: var(--sub); line-height: 1.3; }
 .es-testa .tacche { grid-column: 2; grid-row: 1 / span 2; flex-wrap: wrap; justify-content: flex-end; max-width: 76px; }
-.es.completo:not(.aperto) .es-nome { color: var(--sub); }
-.es.aperto .es-testa { min-height: 60px; padding: 14px 0 8px; }
-.es.aperto .es-nome { font-size: 1.625rem; font-weight: 700; }
+.es-testa:active { background: var(--sup2); }
 
-.es-nota { font-size: var(--t-s); color: var(--sub); margin-bottom: 8px; }
+.es.corso:not(.aperto) { background: var(--sup2); border-color: var(--txt); }
+
+.es.completo { border-color: transparent; }
+.es.completo:not(.aperto) { background: var(--fatto-bg); }
+.es.completo:not(.aperto) .es-testa { grid-template-columns: 28px minmax(0, 1fr); min-height: 56px; padding-top: 8px; padding-bottom: 8px; }
+.es.completo:not(.aperto) .es-nome, .es.completo:not(.aperto) .es-sotto { grid-column: 2; }
+.es.completo:not(.aperto) .es-nome { font-size: 1.1875rem; }
+.es.completo:not(.aperto) .es-sotto { color: var(--txt); font-variant-numeric: tabular-nums; }
+.es-spunta { grid-column: 1; grid-row: 1 / span 2; width: 28px; height: 28px; display: grid; place-items: center; border: 1.5px solid var(--acc-bordo); border-radius: var(--r-s); background: var(--acc); color: var(--su-acc); }
+.es-spunta .ico { width: 18px; height: 18px; }
+
+.es.aperto { background: var(--sup); border-color: var(--inv); }
+.es.aperto .es-h { background: var(--inv); color: var(--su-inv); border-radius: 10px 10px 0 0; }
+.es.aperto .es-nome { font-size: 1.625rem; font-weight: 700; }
+.es.aperto .es-sotto { color: var(--inv-sub); }
+.es.aperto .es-testa:active { background: none; }
+.es.aperto .es-testa .tacche i { border-color: var(--su-inv); }
+.es.aperto .es-h :focus-visible { outline-color: var(--su-inv); outline-offset: -5px; }
+.es-corpo { padding: 12px 14px 14px; }
+
+/* Chi parla: acciaio con la sua tacca = suggerito (Claude o il consiglio), grigio = l'ultima volta, gesso = tuo. */
+.da-claude { color: var(--claude); }
+.da-claude b { color: inherit; font-weight: 600; }
+.da-claude::before, .da-claude p b::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 2px; background: currentColor; }
+.consiglio.da-claude::before { content: none; }
+.es-nota { font-size: var(--t-s); line-height: 1.35; margin-bottom: 8px; }
 .es-ultima { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: var(--t-s); color: var(--sub); }
 .es-ultima b { color: var(--txt); font-weight: 600; font-variant-numeric: tabular-nums; }
-.consiglio { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 10px 10px 14px; background: var(--sup2); border-radius: var(--r-m); font-size: var(--t-s); line-height: 1.35; }
+.consiglio { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 10px 10px 12px; background: var(--claude-bg); border-radius: var(--r-m); font-size: var(--t-s); line-height: 1.35; }
 .consiglio p { flex: 1; min-width: 0; }
-.consiglio b { display: block; font-weight: 600; color: var(--sub); font-size: var(--t-xs); }
-.consiglio .btn { min-height: 44px; padding: 0 14px; background: var(--inv); color: var(--su-inv); font-size: var(--t-s); }
-.consiglio .applicato { color: var(--sub); font-weight: 600; padding-right: 6px; }
+.consiglio b { display: block; font-size: var(--t-xs); }
+.consiglio .btn { min-height: 44px; padding: 0 14px; border-color: var(--claude); color: var(--claude); font-size: var(--t-s); }
+.consiglio .applicato { font-weight: 600; padding-right: 6px; }
 
 .serie-lista { display: grid; gap: 6px; margin-top: 14px; }
 .serie-riga { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px 0 10px; border: 1.5px solid transparent; border-radius: var(--r-m); background: var(--sup2); text-align: left; transition: transform 90ms ease-out; }
@@ -189,9 +223,11 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 .serie-val small { font: 400 var(--t-s)/1 var(--font); color: var(--sub); margin: 0 3px; }
 .serie-val.vuota { font: 400 var(--t-s)/1 var(--font); color: var(--sub); }
 .serie-riga .ico { color: var(--sub); }
-.serie-riga.fatta .ico { color: var(--txt); }
+.serie-riga.fatta { background: var(--fatto-bg); }
+.serie-riga.fatta .ico { color: var(--acc-segno); }
 
-.serie-attiva { display: grid; gap: 10px; padding: 12px; border: 1.5px solid var(--txt); border-radius: var(--r-m); background: var(--sup); }
+.serie-attiva { display: grid; gap: 10px; padding: 12px; border-radius: var(--r-m); background: var(--sup3); }
+.serie-attiva .tacca-n:not(.piena) { background: var(--inv); border-color: var(--inv); color: var(--su-inv); }
 .ed-titolo { display: flex; align-items: center; gap: 12px; font-weight: 600; }
 .ed-titolo .ed-stato { margin-left: auto; font-size: var(--t-s); font-weight: 400; color: var(--sub); }
 .passo { display: grid; grid-template-columns: 52px 52px minmax(0, 1fr) 52px; align-items: center; gap: 8px; }
@@ -199,8 +235,8 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 .passo label small { display: block; font-size: var(--t-xs); font-weight: 400; color: var(--sub); }
 .passo input { width: 100%; height: 56px; padding: 0 4px; border: 1.5px solid var(--linea-forte); border-radius: var(--r-m); background: var(--campo); text-align: center; font: 700 2.125rem/1 var(--font-num); font-variant-numeric: tabular-nums; }
 .passo input::placeholder { color: var(--linea-forte); }
-.passo-btn { width: 52px; height: 56px; display: grid; place-items: center; border: 0; border-radius: var(--r-m); background: var(--sup2); transition: transform 90ms ease-out, background-color 120ms ease-out; }
-.passo-btn:active { transform: scale(0.94); background: var(--sup3); }
+.passo-btn { width: 52px; height: 56px; display: grid; place-items: center; border: 0; border-radius: var(--r-m); background: var(--sup); transition: transform 90ms ease-out, background-color 120ms ease-out; }
+.passo-btn:active { transform: scale(0.94); background: var(--sup2); }
 
 .es-azioni { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .es-azioni .btn { min-height: 44px; padding: 0 8px; font-size: var(--t-s); }
@@ -208,21 +244,24 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 
 /* Il tondino: un cerchio a tratto squadrato. Verde mai, giallo mai: e' un gesto di contorno, non l'azione della seduta.
    "+" sta sulla linea tra due esercizi (area di tocco 44, cerchio 28), "cestino" toglie l'esercizio aperto. */
-.piu { position: absolute; left: 50%; bottom: -22px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--sub); transform: translateX(-50%); }
-.piu.su { top: -22px; bottom: auto; }
+.piu { position: absolute; left: 50%; bottom: -31px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--sub); transform: translateX(-50%); }
+.piu.su { top: -31px; bottom: auto; }
 .piu-c, .tondino { display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--linea-forte); border-radius: 999px; background: var(--bg); transition: transform 90ms ease-out, background-color 120ms ease-out; }
 .piu-c .ico { width: 14px; height: 14px; }
 .piu:active .piu-c { transform: scale(0.92); background: var(--sup2); }
-.tondino { width: 44px; height: 44px; border-color: var(--err-txt); background: none; color: var(--err-txt); }
-.tondino:active { transform: scale(0.94); background: var(--sup2); }
+.tondino { width: 44px; height: 44px; background: none; color: var(--sub); }
+.tondino:active { transform: scale(0.94); border-color: var(--err-txt); color: var(--err-txt); }
 .tondino .ico { width: 20px; height: 20px; }
 
 /* Nota: icona piccola a destra della testata (area di tocco 44), con una tacca piena quando c'e' del testo. */
-.nota-btn { position: absolute; right: -8px; top: 50%; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-m); background: none; color: var(--sub); transform: translateY(-50%); }
+.nota-btn { position: absolute; right: 0; top: 50%; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-m); background: none; color: var(--sub); transform: translateY(-50%); }
 .nota-btn .ico { width: 18px; height: 18px; }
 .nota-btn.piena { color: var(--txt); }
 .nota-btn[aria-expanded="true"] { background: var(--sup2); color: var(--txt); }
 .nota-btn:active { background: var(--sup2); }
+.es.aperto .nota-btn { color: var(--su-inv); background: none; }
+.es.aperto .nota-btn[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px var(--su-inv); }
+.es.aperto .nota-segno { background: var(--su-inv); }
 .nota-segno { position: absolute; top: 11px; right: 10px; width: 7px; height: 7px; border-radius: 2px; background: var(--txt); }
 .nota-prec, .nota-oggi { margin-top: 8px; font-size: var(--t-s); line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
 .nota-prec span, .nota-oggi span { display: block; font-size: var(--t-xs); font-weight: 600; color: var(--sub); }
