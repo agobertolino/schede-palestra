@@ -799,7 +799,9 @@
       if (k !== null && p !== null) volume += k * p;
     }));
     const min = x.aggiornata && x.data ? Math.max(0, Math.round((Date.parse(x.aggiornata) - Date.parse(x.data)) / 60000)) : 0;
-    return { es: (x.esercizi || []).filter((e) => (e.serie || []).length).length, serie, volume, min };
+    // Oltre 4 ore non e' la durata: la seduta e' stata corretta piu' tardi (di solito da Claude). Meglio nessun numero.
+    const minuti = min > 240 ? 0 : min;
+    return { es: (x.esercizi || []).filter((e) => (e.serie || []).length).length, serie, volume, min: minuti };
   }
   // "65×10" nelle righe compatte.
   function breveSerie(x) {
@@ -985,7 +987,7 @@
   function htmlPasso(campo, eti, unita, val, cosa) {
     return '<div class="passo"><label for="in-' + campo + '">' + eti + (unita ? '<small>' + unita + '</small>' : '') + '</label>' +
       '<button type="button" class="passo-btn" data-az="passo" data-campo="' + campo + '" data-d="-1" aria-label="Diminuisci ' + cosa + '">' + ICONA.meno + '</button>' +
-      '<input id="in-' + campo + '" name="' + campo + '" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0" value="' + esc(val) + '">' +
+      '<input id="in-' + campo + '" name="' + campo + '" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="-" value="' + esc(val) + '">' +
       '<button type="button" class="passo-btn" data-az="passo" data-campo="' + campo + '" data-d="1" aria-label="Aumenta ' + cosa + '">' + ICONA.piu + '</button></div>';
   }
 
@@ -1124,10 +1126,11 @@
         : stato.fase === 'rete' ? 'Sei offline: non riesco a vedere se Claude ha preparato la scheda di oggi.'
           : 'Claude non ha ancora preparato la scheda di oggi.') + '</p>' +
         (prossimo ? '<p>Prossima preparata: ' + esc(etichettaGiorno(prossimo.data)) + ', ' + esc(quale(prossimo)) + '.</p>' : '') +
-        '<button type="button" class="btn btn-tonale piena" data-az="controlla-oggi"' + (corso ? ' disabled aria-busy="true"' : '') + '>' +
-        (corso ? 'Controllo…' : 'Controlla di nuovo') + '</button>';
+        '<button type="button" class="btn btn-pri piena" data-az="vai-mia">Allenati con La mia</button>' +
+        '<p class="rientro"><button type="button" class="btn-testo" data-az="controlla-oggi"' + (corso ? ' disabled aria-busy="true"' : '') + '>' +
+        (corso ? 'Controllo…' : 'Controlla di nuovo') + '</button></p>';
     }
-    h += '<p class="rientro"><button type="button" class="btn-testo" data-az="vai-mia">Allenati con La mia</button></p></div>';
+    h += (coll ? '' : '<p class="rientro"><button type="button" class="btn-testo" data-az="vai-mia">Allenati con La mia</button></p>') + '</div>';
     main.innerHTML = h;
   }
   // Ridisegna la seduta. Il fuoco (tastiera, Controllo interruttori, VoiceOver) torna sullo stesso controllo dello stesso esercizio.
@@ -1187,10 +1190,12 @@
     const el = main.querySelector('.es.aperto');
     if (!el) return;
     const r = el.getBoundingClientRect();
-    const testa = $('.top').offsetHeight;
+    const st = main.querySelector('.striscia-fissa');
+    const testa = $('.top').offsetHeight + (st ? st.offsetHeight : 0);
     const sotto = elDock.hidden ? 0 : elDock.offsetHeight;
     let sposta = 0;
-    if (r.top < testa + 8 || r.top > (window.innerHeight - sotto) * 0.5) sposta = r.top - testa - 8;
+    const aria = 26; // il "+" sopra la scheda resta intero
+    if (r.top < testa + aria || r.top > (window.innerHeight - sotto) * 0.5) sposta = r.top - testa - aria;
     // Il pulsante vince sul nome: se la scheda e' alta, il nome puo' uscire in alto ma "Serie fatta" resta toccabile.
     const extra = scartoSerieAttiva(sposta);
     if (extra > 0) sposta += extra;
@@ -1399,7 +1404,6 @@
     $('#dlg-errore').hidden = true;
     $('#dlg-titolo').textContent = dlgPosto ? 'Al posto di ' + dlgPosto.ex.nome : dlgModo === 'scheda' ? 'Aggiungi alla scheda' : 'Aggiungi esercizio';
     dlg.classList.toggle('cambia', !!dlgPosto);
-    $('#dlg-form [type="submit"]').textContent = dlgPosto ? 'Cambia' : 'Aggiungi';
     renderGruppi();
     renderRisultati();
     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
@@ -2016,6 +2020,9 @@
       } else b.rimossi = (b.rimossi || []).concat(v.key);
     }
     b.aggiunti = (b.aggiunti || []).concat(nuovo);
+    // Senza storico le reps partono da quelle previste per l'esercizio lasciato; i chili no, valgono per un altro attrezzo.
+    const previste = righe.filter((x) => !x.fatta).map((x) => x.reps);
+    righeDi(s, key, nuovo.ex, true).forEach((x, j) => { if (num(x.reps) === null && previste[j] !== undefined) x.reps = previste[j]; });
     aperto[s.id] = key;
     serieAttiva = null; confermaTogli = null; notaAperta = null;
     autosalva(s);

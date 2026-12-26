@@ -77,7 +77,8 @@ Si lavora sul branch predefinito. Un commit per modifica, con un messaggio breve
 ```
 
 - `data` è il giorno, `AAAA-MM-GG`, nel fuso del telefono. `scheda` è l'`id` di una scheda (va bene anche il nome).
-- Al posto di `scheda` il giorno può portare i suoi esercizi: `"esercizi": [{ "nome": "Pressa", "serie": 4, "reps": "8-12", "nota": "" }]`, stesso formato di `schede.json` (servono solo `nome`; `serie` e `reps` se mancano vengono dalla scheda che ha quell'esercizio). Facoltativo `"nome"` del giorno, al massimo 24 caratteri, altrimenti si chiama "Oggi". Con `esercizi` la scheda vale solo quel giorno e non tocca `schede.json`; le sedute si salvano con `"scheda": "oggi"`.
+- Al posto di `scheda` il giorno può portare i suoi esercizi: `"esercizi": [{ "nome": "Pressa", "serie": 4, "reps": "8-12", "nota": "", "alternaCon": "" }]`, stesso formato di `schede.json` (servono solo `nome`; `serie` e `reps` se mancano vengono dalla scheda che ha quell'esercizio). Facoltativo `"nome"` del giorno, al massimo 24 caratteri, altrimenti si chiama "Oggi". Con `esercizi` la scheda vale solo quel giorno e non tocca `schede.json`; le sedute si salvano con `"scheda": "oggi"`.
+- `alternaCon` è facoltativo: il nome dell'esercizio con cui fare una serie a testa. I due devono essere vicini in lista e indicarsi a vicenda. Dopo ogni serie l'app apre l'altro. Vale anche una nota che contiene "Alternato al ..." con l'inizio del nome (per esempio "Alternato al push down"), sempre in tutti e due.
 - `nota` è facoltativa: una riga che l'app mostra in alto quel giorno.
 - `carichi` è facoltativo. Chiave = nome dell'esercizio (o un suo alias). Ogni voce è una serie, nell'ordine: l'app le inserisce già compilate e il numero di serie di quel giorno segue la lista. Gli esercizi senza voce restano com'è.
 - Il giorno preparato compare nella scheda Oggi dell'app, che quel giorno si apre da sola se non ti sei ancora allenato. L'altra scheda, La mia, è per gli allenamenti scelti a mano.
@@ -114,6 +115,9 @@ Si lavora sul branch predefinito. Un commit per modifica, con un messaggio breve
 - `aggiornata` è l'ultima modifica. **Se correggi una seduta, aggiorna `aggiornata` all'ora attuale**, altrimenti la versione del telefono, più recente, la sovrascrive.
 - `kg` e `reps` sono numeri oppure `null`. `n` parte da 1.
 - Un esercizio può avere `nota`: il testo che l'utente ha scritto con il pulsante Nota (fino a 500 caratteri), per esempio un fastidio, una regolazione o la tecnica usata (drop set, rest-pause). Se un esercizio ha una nota ma nessuna serie (saltato per un dolore), `serie` è `[]`. La `nota` della seduta non è la `nota` della scheda o del programma: quelle le scrivi tu, questa l'utente. Se correggi una seduta, lasciala com'è.
+- `alPostoDi`: l'utente ha usato "Cambia esercizio". Contiene il nome dell'esercizio preparato che questo sostituisce. Se le serie erano già iniziate, nella seduta ci sono tutti e due.
+- `saltato: true` con `serie: []`: l'utente ha tolto di proposito dalla seduta un esercizio previsto. Un esercizio previsto che nella seduta non c'è proprio, invece, è rimasto senza serie e non si sa perché: chiedi, non dedurre.
+- Il giorno di allenamento finisce alle 4 di notte (ora del telefono): una seduta iniziata la sera e finita dopo mezzanotte è una sola, con la `data` della prima serie. Fino alle 4 vale il giorno di `programma.json` della sera prima.
 - `nome` e' quello dell'esercizio come stava in scheda quel giorno. Un nome vecchio, anche inglese, vale se e' negli `alias`.
 - Per cancellare una seduta: toglila da `sedute` e aggiungi il suo `id` a `eliminate` nello stesso file. Senza questo passaggio il telefono la rimanda su.
 - Una seduta con campi mancanti o sbagliati blocca la sincronizzazione di quel mese (l'app dice quale file): non viene mai cancellata, ma va corretta.
@@ -129,7 +133,7 @@ Sono file di testo per orientarsi. Si leggono prima di preparare un giorno.
 
 ## Regole per Cowork
 
-0. Prima di tutto: `obiettivo.md`, gli ultimi giorni di `diario/`, le note degli esercizi nelle ultime sedute.
+0. Prima di tutto: `obiettivo.md`, gli ultimi giorni di `diario/`, le note degli esercizi nelle ultime sedute, e in quelle sedute `saltato` e `alPostoDi`.
 1. Leggi il file, cambia solo quello che serve, riscrivilo intero e valido (JSON, non commenti).
 2. Non cambiare mai un `id` di scheda o di seduta.
 3. Per capire come procede l'allenamento leggi gli ultimi due o tre file in `sedute/`.

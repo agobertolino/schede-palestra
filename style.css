@@ -110,8 +110,8 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 .schede-nav::-webkit-scrollbar { display: none; }
 .schede-nav.fade-dx { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
 .tab { position: relative; flex: none; min-width: 44px; min-height: 56px; padding: 0 10px; border: 0; background: none; color: var(--sub); font: 700 1.5rem/1 var(--font-num); text-transform: uppercase; white-space: nowrap; }
-.tab[aria-current="page"] { color: var(--txt); }
-.tab[aria-current="page"]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 9px; height: 3px; background: var(--acc-segno); }
+.tab[aria-current="page"], .tab:active { color: var(--txt); }
+.tab[aria-current="page"]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 9px; height: 3px; background: var(--txt); }
 
 /* ---------- Pulsanti ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid transparent; border-radius: var(--r-m); background: none; color: var(--txt); font: 600 var(--t-m)/1.15 var(--font); text-align: center; text-decoration: none; user-select: none; -webkit-user-select: none; transition: transform 90ms ease-out, background-color 120ms ease-out; }
@@ -138,6 +138,7 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
   .btn-testo:hover, .btn-ico:hover, .riga-nav:hover, .ris:hover, .es:not(.aperto) .nota-btn:hover, .passo-btn:hover { background: var(--sup2); }
   .piu:hover .piu-c, .tondino:hover { background: var(--sup2); }
   .tab:hover { color: var(--txt); }
+  .chip:not([aria-pressed="true"]):hover { background: var(--sup2); }
   .es:not(.aperto) .es-testa:hover { background: var(--sup2); }
   .es.completo:not(.aperto) .es-testa:hover { background: none; }
   .serie-riga:hover { border-color: var(--linea-forte); }
@@ -241,7 +242,8 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 
 .es-azioni { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .es-azioni .btn { min-height: 44px; padding: 0 8px; font-size: var(--t-s); }
-.es-piede { display: flex; justify-content: flex-end; margin: 6px 0 -6px; }
+.es-piede { display: flex; align-items: center; gap: 12px; margin: 8px 0 -2px; }
+.es-piede .btn { flex: 1; min-height: 44px; font-size: var(--t-s); }
 
 /* Il tondino: un cerchio a tratto squadrato. Verde mai, giallo mai: e' un gesto di contorno, non l'azione della seduta.
    "+" sta sulla linea tra due esercizi (area di tocco 44, cerchio 28), "cestino" toglie l'esercizio aperto. */
@@ -277,14 +279,15 @@ button.riep-prog { display: block; width: 100%; padding: 8px 0; margin-top: 6px;
 button.riep-prog.chiusa span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
 .ed-titolo .zavorra { margin: -6px -8px -6px auto; min-height: 44px; padding: 0 10px; font-weight: 500; color: var(--sub); }
 .ed-titolo .zavorra .ico { width: 16px; height: 16px; }
-.serie-attiva .btn-testo.piena { width: 100%; justify-content: center; margin-top: 4px; }
+.serie-attiva .btn-testo.piena { width: 100%; justify-content: center; margin: -4px 0 -6px; }
 .es-posto { margin-bottom: 10px; font-size: var(--t-s); color: var(--sub); }
 .es-posto b { font-weight: 600; color: var(--txt); }
 .es-turno { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: var(--t-s); color: var(--sub); }
 .es-turno b { font-weight: 600; color: var(--txt); }
 .es-turno .btn-testo { flex: none; margin-right: -10px; }
-.foglio.cambia .foglio-piede .campo { display: none; }
-.foglio.cambia .foglio-piede .btn { flex: 1; grid-column: 1 / -1; }
+.foglio.cambia .foglio-piede { display: none; }
+.foglio.cambia .foglio-testa { padding: 12px 0 6px; }
+.foglio.cambia .foglio-testa .btn-ico { align-self: flex-start; }
 
 .saltati { margin: -24px 0 40px; }
 .saltati li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; color: var(--sub); }
@@ -358,6 +361,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 16px -16px 4px; padding: 0 16px; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--linea-forte); border-radius: var(--r-m); background: none; font-size: var(--t-s); font-weight: 600; white-space: nowrap; }
+.chip:active { transform: scale(0.97); }
 .chip[aria-pressed="true"] { background: var(--inv); border-color: var(--inv); color: var(--su-inv); }
 .giorno { width: 44px; flex: none; text-align: center; }
 .giorno b { display: block; font: 700 1.75rem/1 var(--font-num); font-variant-numeric: tabular-nums; }
@@ -377,7 +381,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 /* ---------- Recupero: fascia in basso e pillola ---------- */
 .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--sup); border-top: 1px solid var(--linea); padding-bottom: env(safe-area-inset-bottom); }
 .dock-barra { height: 4px; background: var(--sup3); overflow: hidden; }
-.dock-barra i { display: block; height: 100%; background: var(--acc-segno); transform-origin: left center; }
+.dock-barra i { display: block; height: 100%; background: var(--txt); transform-origin: left center; }
 @keyframes scarica { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .dock-riga { max-width: 600px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 16px 12px; }
 .dock-tempo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -396,6 +400,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .dock.finito :focus-visible { outline-color: var(--su-acc); }
 
 .pillola { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30; min-width: 76px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--inv); color: var(--su-inv); font: 700 1.5rem/1 var(--font-num); font-variant-numeric: tabular-nums; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.pillola:active { transform: scale(0.97); }
 .pillola.finito { background: var(--acc); color: var(--su-acc); outline: 1.5px solid var(--acc-bordo); }
 
 /* Il messaggio copre la testata per un paio di secondi, non il contenuto. */
