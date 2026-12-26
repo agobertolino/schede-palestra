@@ -168,6 +168,10 @@
   // Elenco degli esercizi di oggi: quelli della scheda + quelli aggiunti a mano - quelli tolti.
   // Le modifiche valgono solo per la seduta di oggi (sono nella bozza), la scheda resta com'è.
   function elenco(s) {
+    const rim = bozzaDi(s.id).rimossi || [];
+    return elencoIntero(s).filter((x) => !rim.includes(x.key));
+  }
+  function elencoIntero(s) {
     const b = bozzaDi(s.id);
     const v = s.esercizi.map((ex, i) => ({ key: chiave(i, ex), ex }));
     (b.aggiunti || []).forEach((a) => {
@@ -175,14 +179,29 @@
       if (a.dopo) { const k = v.findIndex((x) => x.key === a.dopo); pos = k < 0 ? v.length : k + 1; }
       v.splice(pos, 0, { key: 'x' + a.id + '|' + a.ex.nome, ex: a.ex });
     });
+    return v;
+  }
+  // Sostituzioni di oggi: l'esercizio aggiunto ricorda la chiave di quello di cui prende il posto (a.posto).
+  const chiaveAggiunto = (a) => 'x' + a.id + '|' + a.ex.nome;
+  const aggiunto = (s, key) => (bozzaDi(s.id).aggiunti || []).find((a) => chiaveAggiunto(a) === key);
+  function alPosto(s, key) {
+    const a = aggiunto(s, key);
+    const v = a && a.posto ? elencoIntero(s).find((x) => x.key === a.posto) : null;
+    return v ? v.ex.nome : '';
+  }
+  // Tolti oggi e non sostituiti: si vedono in fondo e si possono rimettere.
+  function saltati(s) {
+    const b = bozzaDi(s.id);
     const rim = b.rimossi || [];
-    return v.filter((x) => !rim.includes(x.key));
+    const coperti = (b.aggiunti || []).filter((a) => a.posto && !rim.includes(chiaveAggiunto(a))).map((a) => a.posto);
+    return elencoIntero(s).filter((x) => rim.includes(x.key) && !coperti.includes(x.key));
   }
   const voce = (s, key) => elenco(s).find((v) => v.key === key);
   // Stesso esercizio anche se rinominato: "alias" in schede.json elenca i nomi precedenti.
   const stessoEsercizio = (x, ex) => x.nome === ex.nome || (Array.isArray(ex.alias) && ex.alias.includes(x.nome));
   const nSerie = (ex) => Math.max(1, parseInt(ex.serie, 10) || 1);
-  const oggi = () => dataCsv(new Date().toISOString()).slice(0, 10);
+  // Il giorno di allenamento finisce alle 4 di notte: una seduta iniziata la sera e finita dopo mezzanotte resta una sola.
+  const oggi = () => dataCsv(new Date(Date.now() - 4 * 3600000).toISOString()).slice(0, 10);
   // Tenute a tempo (plank e simili): le "reps" sono secondi.
   const aTempo = (ex) => /["”″']/.test(String(ex.reps ?? ''));
 
@@ -306,7 +325,7 @@
         b.note = note;
       }
       b.rimossi = (b.rimossi || []).filter((k) => mappa.has(k) || !originale(k)).map((k) => mappa.get(k) || k);
-      (b.aggiunti || []).forEach((x) => { if (x.dopo && !mappa.has(x.dopo) && originale(x.dopo)) x.dopo = ''; else if (mappa.has(x.dopo)) x.dopo = mappa.get(x.dopo); });
+      (b.aggiunti || []).forEach((x) => { if (x.dopo && !mappa.has(x.dopo) && originale(x.dopo)) x.dopo = ''; else if (mappa.has(x.dopo)) x.dopo = mappa.get(x.dopo); if (mappa.has(x.posto)) x.posto = mappa.get(x.posto); });
       if (b.sedutaId) autosalva(s); else scrivi(K.bozza, bozza);
     }
     delete aperto[s.id];
@@ -373,7 +392,7 @@
     for (const x of ordinate()) {
       if (x.id === escludi || !Array.isArray(x.esercizi)) continue;
       const e = x.esercizi.find((y) => stessoEsercizio(y, ex));
-      if (!e) continue;
+      if (!e || e.saltato) continue;
       const t = typeof e.nota === 'string' ? e.nota.trim() : '';
       return t ? { data: x.data, testo: t.slice(0, NOTA_MAX) } : null;
     }
@@ -724,8 +743,17 @@
         .map((r) => ({ n: r.n, kg: r.kg, reps: r.reps }));
       // Una nota basta per salvare l'esercizio, anche senza serie (saltato per un dolore, per esempio).
       const nota = notaDi(s, key).trim().slice(0, NOTA_MAX);
-      if (serie.length || nota) esercizi.push(nota ? { nome: ex.nome, serie, nota } : { nome: ex.nome, serie });
+      const alPostoDi = alPosto(s, key);
+      if (serie.length || nota) esercizi.push(Object.assign({ nome: ex.nome, serie }, nota ? { nota } : {}, alPostoDi ? { alPostoDi } : {}));
     });
+    // Gli esercizi della scheda tolti di proposito restano nella seduta come "saltato": senza, per Claude sarebbero
+    // uguali a quelli dimenticati. Da soli non bastano a creare una seduta.
+    if (esercizi.length) {
+      saltati(s).filter((v) => !v.key.startsWith('x')).forEach(({ key, ex }) => {
+        const nota = notaDi(s, key).trim().slice(0, NOTA_MAX);
+        esercizi.push(Object.assign({ nome: ex.nome, serie: [], saltato: true }, nota ? { nota } : {}));
+      });
+    }
     const ora = new Date().toISOString();
     const idx = b.sedutaId ? sessioni.findIndex((x) => x.id === b.sedutaId) : -1;
     if (!esercizi.length) {
@@ -755,7 +783,7 @@
       if (k !== null && p !== null) volume += k * p;
     }));
     const min = x.aggiornata && x.data ? Math.max(0, Math.round((Date.parse(x.aggiornata) - Date.parse(x.data)) / 60000)) : 0;
-    return { es: (x.esercizi || []).length, serie, volume, min };
+    return { es: (x.esercizi || []).filter((e) => (e.serie || []).length).length, serie, volume, min };
   }
   // "65×10" nelle righe compatte.
   function breveSerie(x) {
@@ -820,7 +848,23 @@
     t.classList.toggle('fade-dx', t.scrollWidth > t.clientWidth + 2 && t.scrollLeft + t.clientWidth < t.scrollWidth - 2);
   }
 
+  // Se la pagina e' rimasta aperta da ieri, quello che si vede non e' piu' la seduta di oggi: si ridisegna e lo si dice,
+  // invece di lasciare pulsanti che non salvano. Vero se il giorno e' cambiato.
+  let giornoMostrato = oggi();
+  function giornoCambiato() {
+    if (giornoMostrato === oggi()) return false;
+    Object.keys(aperto).forEach((k) => delete aperto[k]);
+    serieAttiva = null; confermaTogli = null; notaAperta = null;
+    if (dlg.open) chiudiAggiungi();
+    fermaTimer();
+    scegliSchedaDelGiorno();
+    render();
+    window.scrollTo(0, 0);
+    toast('Nuovo giorno. La seduta di prima è nello storico.');
+    return true;
+  }
   function render() {
+    giornoMostrato = oggi();
     const s = corrente();
     sincronizzaStoria();
     const inScheda = vista === 'scheda';
@@ -976,7 +1020,7 @@
     h += '</ol>';
 
     h += '<div class="es-azioni">' +
-      '<button type="button" class="btn btn-tonale" data-az="meno-serie"' + (n <= 1 ? ' disabled' : '') + '>Togli serie</button>' +
+      '<button type="button" class="btn btn-tonale" data-az="meno-serie"' + (n <= 1 || completo ? ' disabled' : '') + '>Togli serie</button>' +
       '<button type="button" class="btn btn-tonale" data-az="piu-serie"' + (n >= 12 ? ' disabled' : '') + '>Aggiungi serie</button></div>';
     if (confermaTogli === key) {
       h += '<div class="conferma" role="alert"><p>Togliere ' + esc(ex.nome) + ' dalla seduta di oggi?' +
@@ -994,17 +1038,23 @@
     return '<div class="riep-testa"><p class="riep-nome">' + esc(s.nome) + '</p>' +
       '<button type="button" class="btn-testo" data-az="cambia">Cambia</button></div>';
   }
+  function htmlSaltati(s) {
+    const via = saltati(s);
+    if (!via.length) return '';
+    return '<section class="saltati"><h2 class="eti">Tolti da oggi</h2><ul class="lista">' + via.map((v) =>
+      '<li><span>' + esc(v.ex.nome) + '</span><button type="button" class="btn-testo" data-az="rimetti" data-k="' + esc(v.key) + '" aria-label="Rimetti ' + esc(v.ex.nome) + '">Rimetti</button></li>').join('') + '</ul></section>';
+  }
   function renderAllenamento(s) {
     const lista = statoSeduta(s);
     if (!lista.length) {
       main.innerHTML = (tab === 'mia' ? '<div class="riepilogo">' + htmlTestaMia(s) + '</div>' : '') + '<div class="stato-vuoto"><p>' +
-        (s.id === 'libera' ? 'Scheda vuota, vale solo per oggi. Aggiungi gli esercizi mentre ti alleni.' : 'Questa scheda non ha ancora esercizi.') +
-        '</p><button type="button" class="btn btn-pri piena" data-az="aggiungi-ex" data-dopo="">Aggiungi esercizio</button></div>';
+        (saltati(s).length ? 'Hai tolto tutti gli esercizi di oggi.' : s.id === 'libera' ? 'Scheda vuota, vale solo per oggi. Aggiungi gli esercizi mentre ti alleni.' : 'Questa scheda non ha ancora esercizi.') +
+        '</p><button type="button" class="btn btn-pri piena" data-az="aggiungi-ex" data-dopo="">Aggiungi esercizio</button></div>' + htmlSaltati(s);
       return;
     }
     const kA = chiaveAperta(s, lista);
     main.innerHTML = htmlRiepilogo(s, lista) + htmlStriscia(lista, kA) +
-      '<ol class="esercizi">' + lista.map((v, i) => htmlEsercizio(s, v, v.key === kA, i === 0)).join('') + '</ol>';
+      '<ol class="esercizi">' + lista.map((v, i) => htmlEsercizio(s, v, v.key === kA, i === 0)).join('') + '</ol>' + htmlSaltati(s);
     aggiornaFissa();
     requestAnimationFrame(aggiornaFissa);
   }
@@ -1154,8 +1204,9 @@
       const u = righe[righe.length - 1] || {};
       righe.push(p ? { kg: fmtNum(num(p.kg)), reps: fmtNum(num(p.reps)), fatta: false, toccata: false }
         : { kg: u.kg ?? '', reps: u.reps ?? '', fatta: false, toccata: false });
-    } else if (d < 0 && righe.length > 1) {
-      righe.pop();
+    } else if (d < 0 && righe.length > 1 && righe.some((x) => !x.fatta)) {
+      // Se ne va l'ultima ancora da fare: una serie gia' fatta non si perde con un tocco (si corregge aprendola).
+      righe.splice(righe.map((x) => !x.fatta).lastIndexOf(true), 1);
     } else return;
     serieAttiva = null;
     autosalva(s);
@@ -1164,17 +1215,32 @@
 
   function togliEsercizio(key) {
     const s = corrente();
-    if (!voce(s, key)) return;
+    const io = elenco(s).findIndex((v) => v.key === key);
+    if (io < 0) return;
     const b = bozzaDi(s.id);
     b.rimossi = (b.rimossi || []).concat(key);
     delete b.esercizi[key];
-    if (b.note) delete b.note[key];
     if (notaAperta === key) notaAperta = null;
     confermaTogli = null;
-    delete aperto[s.id];
+    serieAttiva = null;
+    // Si va avanti da dov'eri, non al primo esercizio lasciato indietro.
+    const lista = statoSeduta(s);
+    const poi = lista.slice(io).find((v) => !v.completo) || lista.find((v) => !v.completo);
+    aperto[s.id] = poi ? poi.key : '';
+    autosalva(s);
+    ridisegna();
+    portaInVista();
+  }
+  function rimettiEsercizio(key) {
+    const s = corrente();
+    const b = s && bozzaDi(s.id);
+    if (!b || !(b.rimossi || []).includes(key)) return;
+    b.rimossi = b.rimossi.filter((k) => k !== key);
+    aperto[s.id] = key;
     serieAttiva = null;
     autosalva(s);
     ridisegna();
+    portaInVista();
   }
 
   // ---------- Foglio "Aggiungi esercizio" ----------
@@ -1392,7 +1458,7 @@
   // "Oggi, giovedì 3 dicembre" / "Domani, ..." / "Venerdì 4 dicembre"
   function etichettaGiorno(data) {
     const base = new Date(data + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-    const dom = new Date();
+    const dom = new Date(oggi() + 'T12:00:00');
     dom.setDate(dom.getDate() + 1);
     const domani = dom.getFullYear() + '-' + pad(dom.getMonth() + 1) + '-' + pad(dom.getDate());
     return data === oggi() ? 'Oggi, ' + base : data === domani ? 'Domani, ' + base : maiuscola(base);
@@ -1447,7 +1513,7 @@
   function renderStorico() {
     const tutteLe = ordinate();
     const nomi = new Map();
-    tutteLe.forEach((x) => { if (!nomi.has(x.scheda)) nomi.set(x.scheda, x.nomeScheda || x.scheda); });
+    tutteLe.forEach((x) => { if (!nomi.has(x.scheda)) nomi.set(x.scheda, x.scheda === 'oggi' ? 'Di Claude' : x.nomeScheda || x.scheda); });
     if (filtroStorico && !nomi.has(filtroStorico)) filtroStorico = '';
     const lista = tutteLe.filter((x) => !filtroStorico || x.scheda === filtroStorico);
     let h = '';
@@ -1486,7 +1552,9 @@
     (x.esercizi || []).forEach((e) => {
       const tempo = aTempo(modelloScheda(e.nome) || {});
       const nt = typeof e.nota === 'string' ? e.nota.trim() : '';
-      h += '<section class="det-es"><h2>' + esc(e.nome) + '</h2>' + (nt ? '<p class="det-nota">' + esc(nt) + '</p>' : '') + '<ol class="det-serie">' +
+      h += '<section class="det-es"><h2>' + esc(e.nome) + '</h2>' +
+        (e.alPostoDi ? '<p class="det-nota">Al posto di ' + esc(e.alPostoDi) + '</p>' : '') +
+        (e.saltato ? '<p class="det-nota">Saltato</p>' : '') + (nt ? '<p class="det-nota">' + esc(nt) + '</p>' : '') + '<ol class="det-serie">' +
         (e.serie || []).map((r) => '<li><span class="tacca-n piena"><span class="sr-only">Serie </span>' + esc(r.n) + '</span>' + htmlValore(r, tempo) + '</li>').join('') +
         '</ol></section>';
     });
@@ -2061,7 +2129,7 @@
     return { fase: nota, msg: e.tipo === 'dati' ? e.message : '' };
   }
   function quando(iso) {
-    const g = dataCsv(iso).slice(0, 10) === oggi();
+    const g = dataCsv(iso).slice(0, 10) === dataCsv(new Date().toISOString()).slice(0, 10);
     return (g ? 'alle ' : 'il ' + fmtDataBreve(iso) + ' alle ') + oraBreve(iso);
   }
   function testoStato() {
@@ -2199,7 +2267,13 @@
     },
     'piu-serie': (t, key) => cambiaSerie(key, 1),
     'meno-serie': (t, key) => cambiaSerie(key, -1),
-    'togli-ex': (t, key) => { confermaTogli = key; ridisegna(); const a = main.querySelector('[data-az="togli-annulla"]'); if (a) a.focus({ preventScroll: true }); },
+    'togli-ex': (t, key) => {
+      // Senza serie fatte non si perde niente e si puo' rimettere: nessuna domanda.
+      const s = corrente();
+      if (!righeDi(s, key, voce(s, key).ex, false).some((x) => x.fatta)) { togliEsercizio(key); return; }
+      confermaTogli = key; ridisegna(); const a = main.querySelector('[data-az="togli-annulla"]'); if (a) a.focus({ preventScroll: true });
+    },
+    'rimetti': (t) => rimettiEsercizio(t.dataset.k),
     'togli-annulla': () => { confermaTogli = null; ridisegna(); },
     'togli-ok': (t, key) => togliEsercizio(key),
     'aggiungi-ex': (t) => apriAggiungi(t.dataset.dopo),
@@ -2299,6 +2373,7 @@
     if (!t || t.disabled) return;
     const fn = AZIONI[t.dataset.az];
     if (!fn) return;
+    if (vista === 'scheda' && giornoCambiato()) return;
     const es = t.closest('.es');
     fn(t, es ? es.dataset.key : null);
   });
@@ -2307,6 +2382,7 @@
     const t = e.target;
     if (t.id === 'sync-repo') { bozzaColl.repo = t.value; return; }
     if (t.id === 'sync-token') { bozzaColl.token = t.value; return; }
+    if (vista === 'scheda' && giornoCambiato()) return;
     if (t.id === 'in-nota') {
       const s = corrente();
       const key = t.closest('.es').dataset.key;
@@ -2439,6 +2515,7 @@
   dlg.addEventListener('click', (e) => { if (e.target === dlg) chiudiAggiungi(); });
 
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && vista === 'scheda') giornoCambiato();
     if (!document.hidden && timer) mostraTimer();
     if (!coll) return;
     if (document.hidden) { if (timerSync) sincronizza(); } // c'e' qualcosa da inviare: meglio subito
