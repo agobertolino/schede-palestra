@@ -93,6 +93,7 @@ button, a, summary, label[for], [role="button"], input[type="checkbox"] { cursor
 button:disabled { cursor: not-allowed; }
 button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--txt); outline-offset: 2px; }
+.tab:focus-visible, .chip:focus-visible { outline-offset: -3px; } /* dentro: la riga che scorre taglierebbe l'anello */
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: square; stroke-linejoin: miter; }
@@ -145,7 +146,7 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 /* ---------- Tacche: il motivo dell'app, una per serie ---------- */
 .tacche { display: flex; gap: 3px; }
 .tacche i { width: 10px; height: 10px; border: 1.5px solid var(--linea-forte); border-radius: 2px; transition: background-color 150ms ease-out; }
-.tacche i.piena { background: var(--acc); border-color: var(--acc-bordo); }
+.tacche i.piena { background: var(--acc); border-color: var(--acc-segno); }
 .tacca-n { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--linea-forte); border-radius: var(--r-s); font: 700 1.125rem/1 var(--font-num); }
 .tacca-n.piena { background: var(--acc); border-color: var(--acc-bordo); color: var(--su-acc); }
 
@@ -167,7 +168,7 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 .striscia .gr.qui i:not(.piena) { border-color: var(--txt); }
 .striscia .gr { display: flex; gap: 2px; min-width: 0; }
 .striscia i { flex: 1; height: 8px; min-width: 2px; background: var(--sup2); border: 1px solid var(--linea-forte); border-radius: 2px; }
-.striscia i.piena { background: var(--acc); border-color: var(--acc-bordo); }
+.striscia i.piena { background: var(--acc); border-color: var(--acc-segno); }
 
 /* ---------- Allenamento: le carte degli esercizi ----------
    Lo stato e' il riempimento: da fare = solo contorno, iniziata = piastra col bordo gesso, fatta = giallo spento
@@ -234,7 +235,7 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 .passo label { font-size: var(--t-s); font-weight: 600; line-height: 1.15; }
 .passo label small { display: block; font-size: var(--t-xs); font-weight: 400; color: var(--sub); }
 .passo input { width: 100%; height: 56px; padding: 0 4px; border: 1.5px solid var(--linea-forte); border-radius: var(--r-m); background: var(--campo); text-align: center; font: 700 2.125rem/1 var(--font-num); font-variant-numeric: tabular-nums; }
-.passo input::placeholder { color: var(--linea-forte); }
+.passo input::placeholder, .nota-campo textarea::placeholder { color: var(--sub); opacity: 1; }
 .passo-btn { width: 52px; height: 56px; display: grid; place-items: center; border: 0; border-radius: var(--r-m); background: var(--sup); transition: transform 90ms ease-out, background-color 120ms ease-out; }
 .passo-btn:active { transform: scale(0.94); background: var(--sup2); }
 
@@ -319,6 +320,7 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 .campo label small { font-weight: 400; color: var(--sub); font-size: var(--t-xs); margin-left: 4px; }
 .campo input { width: 100%; height: 52px; padding: 0 14px; border: 1.5px solid var(--linea-forte); border-radius: var(--r-m); background: var(--campo); font-size: var(--t-m); }
 .campo input::placeholder { color: var(--sub); }
+.campo input[aria-invalid="true"] { border-color: var(--err-txt); }
 .campo .aiuto { margin: 0; font-size: var(--t-xs); }
 .errore-campo { font-size: var(--t-s); color: var(--err-txt); font-weight: 600; }
 .campo + .btn { margin-top: 20px; }
@@ -366,7 +368,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 @keyframes scarica { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .dock-riga { max-width: 600px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 16px 12px; }
 .dock-tempo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.dock-eti { font-size: var(--t-xs); color: var(--sub); line-height: 1.1; }
+.dock-eti { font-size: var(--t-xs); color: var(--sub); line-height: 1.1; white-space: nowrap; }
 .dock-tempo strong { font: 700 2.5rem/0.95 var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dock-durata { flex: none; min-width: 60px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 8px; border: 0; border-radius: var(--r-m); background: var(--sup2); transition: background-color 120ms ease-out; }
 .dock-durata span { font-size: var(--t-xs); color: var(--sub); line-height: 1.1; }

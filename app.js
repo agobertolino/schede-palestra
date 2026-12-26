@@ -59,7 +59,7 @@
     t.textContent = msg;
     t.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+    toastTimer = setTimeout(() => { t.hidden = true; }, Math.max(2600, msg.length * 90)); // le frasi lunghe restano di piu'
   }
 
   const ICONA = {
@@ -123,7 +123,8 @@
   let confermaSeduta = false; // conferma "Elimina seduta"
   let confermaScollega = false; // conferma "Scollega"
   let bozzaColl = { repo: '', token: '' }; // campi del collegamento mentre li scrivi (il token resta solo in memoria)
-  let erroreColl = '';        // messaggio sotto i campi del collegamento
+  let erroreColl = '';        // messaggio del collegamento
+  let campoColl = 'token';    // campo a cui si riferisce: 'repo' | 'token'
   let collegando = false;
   let filtroStorico = '';
 
@@ -1008,7 +1009,7 @@
           htmlPasso('reps', tempo ? 'Tempo' : 'Reps', tempo ? 'sec' : '', r.reps, tempo ? 'il tempo' : 'le ripetizioni') +
           (r.fatta
             ? '<button type="button" class="btn btn-tonale piena" data-az="non-fatta">Segna da fare</button>'
-            : '<button type="button" class="btn btn-pri piena" data-az="fatta">Serie fatta</button>') + '</li>';
+            : '<button type="button" class="btn btn-pri piena" data-az="fatta">Serie fatta<span class="sr-only">, serie ' + (j + 1) + ' di ' + n + '</span></button>') + '</li>';
       } else {
         h += '<li><button type="button" class="serie-riga' + (r.fatta ? ' fatta' : '') + '" data-az="serie" data-j="' + j + '">' +
           '<span class="tacca-n' + (r.fatta ? ' piena' : '') + '"><span class="sr-only">Serie </span>' + (j + 1) + '</span>' +
@@ -1094,7 +1095,20 @@
     h += '<p class="rientro"><button type="button" class="btn-testo" data-az="vai-mia">Allenati con La mia</button></p></div>';
     main.innerHTML = h;
   }
-  const ridisegna = () => mantieniScroll(() => { const s = corrente(); if (s) renderAllenamento(s); else render(); });
+  // Ridisegna la seduta. Il fuoco (tastiera, Controllo interruttori, VoiceOver) torna sullo stesso controllo dello stesso esercizio.
+  function ridisegna() {
+    const f = document.activeElement;
+    const t = f && main.contains(f) ? f.closest('[data-az]') : null;
+    const es = t && t.closest('.es');
+    const az = t && t.dataset.az, key = es ? es.dataset.key : null;
+    mantieniScroll(() => { const s = corrente(); if (s) renderAllenamento(s); else render(); });
+    if (!t) return;
+    const li = key === null ? null : [...main.querySelectorAll('.es')].find((x) => x.dataset.key === key);
+    const el = (li && (li.querySelector('[data-az="' + az + '"]') || li.querySelector('.es-testa'))) || main.querySelector('.es.aperto .es-testa');
+    if (el) el.focus({ preventScroll: true });
+  }
+  // Voce per chi non guarda lo schermo: una frase dopo i gesti che cambiano solo un numero o una tacca.
+  function annuncia(testo) { const a = $('#annuncio'); if (a) a.textContent = testo; }
 
   const riduciMovimento = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   // Porta l'esercizio appena aperto sotto la testata, se e' finito fuori vista.
@@ -1149,6 +1163,7 @@
       cambia = true;
     }
     if (finita) fermaTimer(); else avviaTimer();
+    annuncia('Serie ' + (j + 1) + ' di ' + righe.length + ' fatta. ' + (finita ? 'Seduta completa.' : 'Recupero ' + mmss(durata) + '.'));
     ridisegna();
     if (finita) window.scrollTo({ top: 0, behavior: riduciMovimento.matches ? 'auto' : 'smooth' });
     else if (cambia) portaInVista();
@@ -1176,6 +1191,7 @@
     autosalva(s);
     const campoEl = main.querySelector('#in-' + campo);
     if (campoEl) campoEl.value = r[campo];
+    annuncia(campo === 'kg' ? 'Peso ' + r[campo] + ' chili' : r[campo] + (aTempo(v.ex) ? ' secondi' : ' ripetizioni'));
   }
 
   function applicaConsiglio(key) {
@@ -1371,7 +1387,7 @@
           return '<li class="riga-fissa"><span class="riga-testo"><strong>' + esc(etichettaGiorno(g.data)) + '</strong><small>' +
             esc(nome + (g.nota ? ' · ' + g.nota : '')) + '</small></span></li>';
         }).join('') + '</ul>'
-        : '<p class="aiuto">Nessun giorno preparato. Lo prepara Cowork.</p>';
+        : '<p class="aiuto">Nessun giorno preparato. Li prepara Claude.</p>';
     }
 
     h += '<h2 class="sez">Storico</h2><ul class="lista">' +
@@ -1410,12 +1426,13 @@
 
     h += '<h2 class="sez" id="sez-sync">Sincronizzazione</h2>';
     if (!coll) {
-      h += '<p class="aiuto">Collega un repository GitHub privato: Cowork può leggere lo storico, cambiare le schede e preparare i prossimi giorni. Il token resta solo su questo telefono.</p>' +
+      const errAttr = (c) => (erroreColl && campoColl === c ? ' aria-invalid="true" aria-describedby="sync-errore"' : '');
+      const errTesto = (c) => (erroreColl && campoColl === c ? '<p class="errore-campo" id="sync-errore" role="alert">' + esc(erroreColl) + '</p>' : '');
+      h += '<p class="aiuto">Collega un repository GitHub privato: Claude può leggere lo storico, cambiare le schede e preparare i prossimi giorni. Il token resta solo su questo telefono.</p>' +
         '<div class="campo"><label for="sync-repo">Repository dei dati<small>utente/nome</small></label>' +
-        '<input id="sync-repo" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="mario/schede-palestra-dati" value="' + esc(bozzaColl.repo) + '"></div>' +
+        '<input id="sync-repo" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="mario/schede-palestra-dati" value="' + esc(bozzaColl.repo) + '"' + errAttr('repo') + '>' + errTesto('repo') + '</div>' +
         '<div class="campo"><label for="sync-token">Token di accesso</label>' +
-        '<input id="sync-token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"' + (erroreColl ? ' aria-describedby="sync-errore"' : '') + '>' +
-        (erroreColl ? '<p class="errore-campo" id="sync-errore" role="alert">' + esc(erroreColl) + '</p>' : '') +
+        '<input id="sync-token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"' + errAttr('token') + '>' + errTesto('token') +
         '<p class="aiuto">Su GitHub: token fine-grained, solo per quel repository, con il permesso Contents in lettura e scrittura.</p></div>' +
         '<button type="button" class="btn btn-pri piena" data-az="collega"' + (collegando ? ' disabled aria-busy="true"' : '') + '>' + (collegando ? 'Collego…' : 'Collega') + '</button>';
     } else {
@@ -2201,6 +2218,7 @@
     const repo = bozzaColl.repo.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
     const token = bozzaColl.token.trim();
     erroreColl = '';
+    campoColl = RE_REPO.test(repo) ? 'token' : 'repo';
     if (!RE_REPO.test(repo)) erroreColl = 'Scrivi il repository come utente/nome, per esempio mario/schede-palestra-dati.';
     else if (!token) erroreColl = 'Incolla il token di accesso.';
     if (erroreColl) {
@@ -2228,6 +2246,7 @@
         rete: 'Non riesco a raggiungere GitHub. Controlla la connessione.',
         limite: 'GitHub ha fermato le richieste per un po\'. Riprova tra qualche minuto.'
       })[e && e.tipo] || 'Collegamento non riuscito. Riprova tra poco.';
+      campoColl = e && ['404', 'pubblico'].includes(e.tipo) ? 'repo' : 'token';
     }
     collegando = false;
     mantieniScroll(renderImpostazioni);
@@ -2493,6 +2512,8 @@
   });
 
   $('#dlg-nome').addEventListener('input', () => { $('#dlg-errore').hidden = true; renderRisultati(); });
+  // "Cerca" sulla tastiera la chiude e lascia vedere i risultati: aggiungere e' solo del pulsante, se no "Curl" diventava un esercizio.
+  $('#dlg-nome').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
   $('#dlg-gruppi').addEventListener('click', (e) => {
     const b = e.target.closest('[data-g]');
     if (!b) return;
