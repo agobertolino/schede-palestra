@@ -42,9 +42,17 @@
   const pad = (n) => String(n).padStart(2, '0');
   const maiuscola = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const migliaia = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); // 2340 -> 2.340
-  const fmtDataBreve = (iso) => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
-  const fmtDataLunga = (iso) => maiuscola(new Date(iso).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
-  const oraBreve = (iso) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  // Creare un formattatore costa: con toLocaleDateString lo Storico ne creava due per ogni seduta.
+  const formatoData = (opzioni) => {
+    const f = new Intl.DateTimeFormat('it-IT', opzioni);
+    return (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'Invalid Date' : f.format(d); };
+  };
+  const fmtDataBreve = formatoData({ day: 'numeric', month: 'short' });
+  const fmtGiornoSett = formatoData({ weekday: 'short' });
+  const fmtMese = formatoData({ month: 'long', year: 'numeric' });
+  const fmtGiornoEsteso = formatoData({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const fmtDataLunga = (iso) => maiuscola(fmtGiornoEsteso(iso));
+  const oraBreve = formatoData({ hour: '2-digit', minute: '2-digit' });
   const dataCsv = (iso) => {
     const d = new Date(iso);
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -380,6 +388,7 @@
       d = leggi(K.catalogo, null);
     }
     catalogo = d && Array.isArray(d.esercizi) ? d.esercizi.filter((c) => c && typeof c.nome === 'string') : [];
+    indiceCatalogo = null;
   }
 
   // Valori dell'ultima volta: seduta più recente di questa scheda con quell'esercizio,
@@ -448,7 +457,7 @@
   }
   // Di quanto alzare il carico, in base all'attrezzo (dal catalogo) e al peso attuale.
   function passoCarico(ex, kg) {
-    const c = trova(ex.nome);
+    const c = delCatalogo(ex.nome);
     const att = c ? c.attrezzo : '';
     if (att === 'Manubri') return 2;
     if (kg < 10) return 1;
@@ -510,7 +519,7 @@
     (e.serie || []).forEach((x, i) => { serie[x.n >= 1 ? x.n - 1 : i] = { kg: num(x.kg), reps: num(x.reps) }; });
     return Array.from(serie, (x) => x || null);
   }
-  const muscoliDi = (nome) => (trova(nome) || {}).muscoli || null;
+  const muscoliDi = (nome) => (delCatalogo(nome) || {}).muscoli || null;
   function storiaDi(scheda, ex) {
     const escludi = inCorso(scheda);
     const storia = [];
@@ -563,7 +572,7 @@
       return Object.assign(voce, { storia, intervallo: intervalliReps(v.ex), riferimento: ultima.serie, solito: ultima.solito });
     });
   }
-  const conStima = (ex) => !!Motore && !!intervalliReps(ex) && (trova(ex.nome) || {}).attrezzo !== 'Corpo libero';
+  const conStima = (ex) => !!Motore && !!intervalliReps(ex) && (delCatalogo(ex.nome) || {}).attrezzo !== 'Corpo libero';
   function stima(scheda, ex, righe) {
     if (!conStima(ex)) return null;
     const storia = storiaDi(scheda, ex);
@@ -608,7 +617,7 @@
       const esercizi = [];
       s.esercizi.forEach((e) => {
         if (!Array.isArray(e.serie) || !e.serie.length) return;
-        const voce = trova(e.nome) || {};
+        const voce = delCatalogo(e.nome) || {};
         const nome = voce.nome || e.nome;
         const inScheda = scheda.esercizi.find((x) => stessoEsercizio(x, e) || stessoEsercizio(e, x));
         const intervallo = voce.attrezzo === 'Corpo libero' ? null : intervalliReps(inScheda || {});
@@ -675,12 +684,23 @@
     sessioni.forEach((x) => (x.esercizi || []).forEach((y) => aggiungi(y.nome)));
     return catalogo.concat(extra);
   }
-  // Voce del catalogo con quel nome o alias (stesso esercizio, comunque lo si scriva).
+  // Voce di catalogo.json con quel nome o alias. L'indice serve perche' muscoli, attrezzo e passo del carico
+  // si chiedono centinaia di volte per disegnare una seduta. Si rifa' solo quando si ricarica il catalogo.
+  let indiceCatalogo = null;
+  function delCatalogo(nome) {
+    if (!indiceCatalogo) {
+      indiceCatalogo = new Map();
+      const metti = (n, c) => { const k = norm(n); if (k && !indiceCatalogo.has(k)) indiceCatalogo.set(k, c); };
+      catalogo.forEach((c) => metti(c.nome, c)); // il nome di un esercizio vince sugli alias degli altri
+      catalogo.forEach((c) => (c.alias || []).forEach((a) => metti(a, c)));
+    }
+    return indiceCatalogo.get(norm(nome)) || null;
+  }
+  // Come sopra, ma vale anche un esercizio che sta solo nelle schede o nello storico (stesso esercizio, comunque lo si scriva).
   function trova(nome) {
     const n = norm(nome);
     if (!n) return null;
-    const tutti = voci();
-    return tutti.find((c) => norm(c.nome) === n) || tutti.find((c) => (c.alias || []).some((x) => norm(x) === n)) || null;
+    return delCatalogo(nome) || voci().find((c) => norm(c.nome) === n) || null;
   }
   // Esercizio già presente in una scheda con quel nome: serve per serie, reps e ultimi carichi.
   function modelloScheda(nome) {
@@ -978,7 +998,7 @@
   }
 
   // Corpo libero (trazioni, flessioni): il peso e' una zavorra, non un carico. La riga resta nascosta finche' non serve.
-  const corpoLibero = (ex) => { const c = trova(ex.nome); return !!c && c.attrezzo === 'Corpo libero' && !/zavorr/i.test(ex.nome); };
+  const corpoLibero = (ex) => { const c = delCatalogo(ex.nome); return !!c && c.attrezzo === 'Corpo libero' && !/zavorr/i.test(ex.nome); };
   const zavorra = {};          // chiavi degli esercizi con la riga del peso aperta a mano
   const conPeso = (v, prev) => !corpoLibero(v.ex) || !!zavorra[v.key] ||
     v.righe.some((r) => (num(r.kg) || 0) > 0) || !!(prev && prev.serie.some((x) => (num(x.kg) || 0) > 0));
@@ -991,7 +1011,7 @@
       '<button type="button" class="passo-btn" data-az="passo" data-campo="' + campo + '" data-d="1" aria-label="Aumenta ' + cosa + '">' + ICONA.piu + '</button></div>';
   }
 
-  function htmlEsercizio(s, v, apertoOra, primo) {
+  function htmlEsercizio(s, v, apertoOra, primo, lista) {
     const { key, ex, righe, fatte, completo } = v;
     const n = righe.length;
     const tempo = aTempo(ex);
@@ -1027,7 +1047,7 @@
       h += '<p class="nota-oggi"><span>Nota di oggi</span>' + esc(nota) + '</p>';
     }
     h += htmlConsiglio(s, v);
-    const altro = compagno(s, key, statoSeduta(s));
+    const altro = compagno(s, key, lista);
     if (altro && !altro.completo && !completo) {
       h += '<div class="es-turno"><p>A turno con <b>' + esc(altro.ex.nome) + '</b></p><button type="button" class="btn-testo" data-az="uno-alla-volta">Uno alla volta</button></div>';
     }
@@ -1092,7 +1112,7 @@
     }
     const kA = chiaveAperta(s, lista);
     main.innerHTML = htmlRiepilogo(s, lista) + htmlStriscia(lista, kA) +
-      '<ol class="esercizi">' + lista.map((v, i) => htmlEsercizio(s, v, v.key === kA, i === 0)).join('') + '</ol>' + htmlSaltati(s);
+      '<ol class="esercizi">' + lista.map((v, i) => htmlEsercizio(s, v, v.key === kA, i === 0, lista)).join('') + '</ol>' + htmlSaltati(s);
     aggiornaFissa();
     requestAnimationFrame(aggiornaFissa);
   }
@@ -1658,12 +1678,12 @@
     let mese = '';
     lista.forEach((x) => {
       const d = new Date(x.data);
-      const m = maiuscola(d.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' }));
+      const m = maiuscola(fmtMese(x.data));
       if (m !== mese) { h += (mese ? '</ul>' : '') + '<h2 class="sez">' + esc(m) + '</h2><ul class="lista">'; mese = m; }
       const n = numeriSeduta(x);
       h += rigaNav('apri-seduta', x.id, x.nomeScheda || x.scheda,
         [plurale(n.es, 'esercizio', 'esercizi'), plurale(n.serie, 'serie', 'serie'), n.min > 0 ? n.min + ' min' : ''].filter(Boolean).join(' · '),
-        '<span class="giorno"><b>' + d.getDate() + '</b><small>' + esc(d.toLocaleDateString('it-IT', { weekday: 'short' })) + '</small></span>');
+        '<span class="giorno"><b>' + d.getDate() + '</b><small>' + esc(fmtGiornoSett(x.data)) + '</small></span>');
     });
     main.innerHTML = h + '</ul>';
   }
@@ -1729,7 +1749,7 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC || !suono) return;
       if (!audio) audio = new AC();
-      if (audio.state === 'suspended') audio.resume();
+      if (audio.state !== 'running') { const p = audio.resume(); if (p) p.catch(() => {}); } // su iPhone anche 'interrupted'
     } catch (e) { audio = null; }
   }
   // iPhone: di norma il Web Audio tace col tasto silenzioso. Per i tre bip la pagina passa alla
@@ -1804,6 +1824,7 @@
     if (!tick && timer.fine > Date.now()) tick = setInterval(aggiornaTimer, 250);
     tieniAcceso(timer.fine > Date.now());
   }
+  const AVVISO_ENTRO = 10000; // ms dopo la fine del recupero entro cui si suona ancora
   function aggiornaTimer() {
     if (!timer) return;
     const resto = Math.ceil((timer.fine - Date.now()) / 1000);
@@ -1826,8 +1847,12 @@
     if (!timer.avvisato) {
       timer.avvisato = true;
       scrivi(K.timer, timer);
-      try { if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400]); } catch (e) { /* non supportata */ }
-      suona();
+      // Se il telefono era bloccato ci si arriva anche molti minuti dopo: a quel punto il bip non serve piu'
+      // e abbasserebbe la musica per niente.
+      if (Date.now() - timer.fine < AVVISO_ENTRO) {
+        try { if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400]); } catch (e) { /* non supportata */ }
+        suona();
+      }
       $('#timer-annuncio').textContent = 'Recupero finito, si riparte.';
       setTimeout(() => { $('#timer-annuncio').textContent = ''; }, 3000);
     }
@@ -2719,7 +2744,8 @@
     if (!document.hidden && timer) mostraTimer();
     if (!coll) return;
     if (document.hidden) { if (timerSync) sincronizza(); } // c'e' qualcosa da inviare: meglio subito
-    else if (Date.now() - ultimoTentativo > 60000) sincronizza();
+    // Al rientro: se l'invio e' rimasto a meta' o la rete e' caduta passando a un'altra app, si riprova subito.
+    else if (inSync || stato.fase === 'rete' || Date.now() - ultimoTentativo > 60000) sincronizza();
   });
   window.addEventListener('online', () => { if (coll && stato.fase === 'rete') sincronizza(); });
   if (window.matchMedia) {
@@ -2732,8 +2758,8 @@
   function rinominaSchede() {
     let cambiato = false;
     schede.forEach((sc) => (sc.esercizi || []).forEach((ex) => {
-      const c = trova(ex.nome);
-      if (!c || c.nome === ex.nome || c.gruppo === 'Altri') return;
+      const c = delCatalogo(ex.nome);
+      if (!c || c.nome === ex.nome) return;
       const vecchio = ex.nome;
       ex.nome = c.nome;
       ex.alias = [vecchio].concat(ex.alias || []).filter((x, i, a) => x && x !== c.nome && a.indexOf(x) === i);
