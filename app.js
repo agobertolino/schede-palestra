@@ -1994,9 +1994,11 @@
           // update() a volte risponde un attimo prima che il worker nuovo compaia: si aspetta fino a 2 secondi.
           for (let i = 0; i < 10 && !trovato && !reg.installing && !reg.waiting; i++) await new Promise((ok) => setTimeout(ok, 200));
         } finally { reg.removeEventListener('updatefound', segna); }
-        const sw = reg.installing || reg.waiting || reg.active;
+        const nuovo = reg.installing || reg.waiting;
+        const sw = nuovo || reg.active;
         if (sw) await entro(attivato(sw), 15000);
-        if (reg.active) await entro(chiediAggiornamento(reg.active), 15000); // scarica di nuovo tutti i file
+        // Uno nuovo, installandosi, ha gia' scaricato tutto: il download si chiede solo a quello di prima.
+        if (!nuovo && reg.active) await entro(chiediAggiornamento(reg.active), 15000);
       }
       scrivi(K.aggiornamento, { prima: versione });
       location.reload();
