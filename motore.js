@@ -24,8 +24,6 @@
     faticaPrima: 0.01     // quanto toglie ogni serie fatta prima con gli stessi muscoli (meta' se in comune a meta')
   };
 
-  const punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const prodotto = (m, v) => m.map((riga) => punto(riga, v));
   const mezzo = (x) => Math.round(x * 2) / 2;
   // Probabilita' che una normale standard stia sotto z (Abramowitz e Stegun 7.1.26, errore sotto 1e-7).
   function sotto(z) {
@@ -41,9 +39,11 @@
   // Senza muscoli (esercizio fuori catalogo, cardio) vale 0: quell'esercizio non entra nei conti degli altri.
   function sovrapposizione(a, b) {
     if (!a || !b) return 0;
-    const lungo = (m) => Math.sqrt(Object.keys(m).reduce((t, k) => t + m[k] * m[k], 0));
-    const insieme = Object.keys(a).reduce((t, k) => t + a[k] * (b[k] || 0), 0);
-    const base = lungo(a) * lungo(b);
+    let insieme = 0, na = 0, nb = 0;
+    for (const k in a) { insieme += a[k] * (b[k] || 0); na += a[k] * a[k]; }
+    if (insieme === 0) return 0; // nessun muscolo in comune: il caso piu' frequente
+    for (const k in b) nb += b[k] * b[k];
+    const base = Math.sqrt(na) * Math.sqrt(nb);
     return base > 0 ? Math.min(1, insieme / base) : 0;
   }
   // Serie fatte prima, pesate per i muscoli in comune: 3 serie di un esercizio uguale a meta' valgono 1,5.
@@ -85,9 +85,10 @@
     // Ogni misura torna a essere "scarto vero + rumore": il rumore e' quello che la separa dall'attesa di partenza.
     const rumore = utili.map((u) => s2 * u.varianza / (s2 - u.varianza));
     const letta = utili.map((u) => u.media * s2 / (s2 - u.varianza));
-    const K = utili.map((a, i) => utili.map((b, j) => s2 * (a.id === b.id ? 1 : parentela(a.muscoli, b.muscoli)) + (i === j ? rumore[i] : 0)));
     const c = utili.map((u) => s2 * parentela(muscoli, u.muscoli));
-    const peso = risolvi(K, c);
+    // Una misura sola (il secondo esercizio della seduta): niente matrici.
+    const K = utili.length === 1 ? null : utili.map((a, i) => utili.map((b, j) => s2 * (a.id === b.id ? 1 : parentela(a.muscoli, b.muscoli)) + (i === j ? rumore[i] : 0)));
+    const peso = K ? risolvi(K, c) : [c[0] / (s2 + rumore[0])];
     return {
       media: peso.reduce((t, w, i) => t + w * letta[i], 0),
       varianza: Math.max(s2 * 1e-6, s2 - peso.reduce((t, w, i) => t + w * c[i], 0))
@@ -147,21 +148,23 @@
     const yGrezzo = Math.log(x.kg * (1 + aCedimento / p.curva)) + p.faticaPrima * (prima || 0);
     // Con il carico solito la forza e' un rapporto, uguale a 60 kg e a 110 kg se le reps sono le stesse.
     const y = solito > 0 ? yGrezzo - Math.log(solito) : yGrezzo;
-    const h = [1, -posizione, 1];
     if (!st.avviato) {
       st.media = [y + p.faticaIniziale * posizione, p.faticaIniziale, 0];
       st.cov = [[p.sigmaIniziale * p.sigmaIniziale, 0, 0], [0, p.sigmaFatica * p.sigmaFatica, 0], [0, 0, p.sigmaGiorno * p.sigmaGiorno]];
       st.avviato = true;
     }
-    const ph = prodotto(st.cov, h);
-    const previsto = punto(h, st.media);
+    const h1 = -posizione; // la serie e' h = [1, -posizione, 1]
+    const m = st.media, [c0, c1, c2] = st.cov;
+    const ph0 = c0[0] + c0[1] * h1 + c0[2], ph1 = c1[0] + c1[1] * h1 + c1[2], ph2 = c2[0] + c2[1] * h1 + c2[2];
+    const hph = ph0 + ph1 * h1 + ph2;
+    const previsto = m[0] + m[1] * h1 + m[2];
     // Lo scostamento di questo carico (la parte che la formula sbaglia sempre, a parita' di chili) non entra nella forza.
     const chiave = chiaveCarico(x.kg, solito);
     const scostamento = chiave ? (st.scostamenti[chiave] || 0) : 0;
     // Il carico solito (rapporto 1) sta gia' nella forza. Lo scostamento vale per gli altri chili.
     let usato = scostamento;
     if (chiave && chiave !== '1' && st.serie >= 3) {
-      const z0 = (y - scostamento - previsto) / Math.sqrt(punto(h, ph) + p.sigmaSerie * p.sigmaSerie);
+      const z0 = (y - scostamento - previsto) / Math.sqrt(hph + p.sigmaSerie * p.sigmaSerie);
       if (Math.abs(z0) < 2) {
         usato = scostamento * 0.5 + (y - previsto) * 0.5;
         st.scostamenti[chiave] = usato;
@@ -171,26 +174,31 @@
     if (limite && scarto <= 0) return true;
     // Oltre le 12 ripetizioni la curva di Epley e' meno affidabile.
     let sigma = p.sigmaSerie * (1 + Math.max(0, aCedimento - 12) / 12);
-    let s = punto(h, ph) + sigma * sigma;
+    let s = hph + sigma * sigma;
     if (st.serie >= 3) {
       // Una serie molto sotto la stima di solito non era vicina al cedimento (riscaldamento, scarico);
       // una molto sopra e' piu' spesso un errore di battitura che un miracolo. Contano poco.
       const z = scarto / Math.sqrt(s);
       // Con i carichi normalizzati una serie molto sotto, a meta' delle altre schede, e' una giornata storta:
       // non deve abbassare la forza che le altre schede usano.
-      if (z < (solito > 0 ? -1.6 : -2.5) || z > 4) { sigma *= 5; s = punto(h, ph) + sigma * sigma; }
+      if (z < (solito > 0 ? -1.6 : -2.5) || z > 4) { sigma *= 5; s = hph + sigma * sigma; }
     }
-    const guadagno = ph.map((v) => v / s);
-    for (let i = 0; i < 3; i++) st.media[i] += guadagno[i] * scarto;
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) st.cov[i][j] -= guadagno[i] * ph[j];
-    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) st.cov[i][j] = st.cov[j][i] = (st.cov[i][j] + st.cov[j][i]) / 2;
+    const g0 = ph0 / s, g1 = ph1 / s, g2 = ph2 / s;
+    m[0] += g0 * scarto; m[1] += g1 * scarto; m[2] += g2 * scarto;
+    c0[0] -= g0 * ph0; c0[1] -= g0 * ph1; c0[2] -= g0 * ph2;
+    c1[0] -= g1 * ph0; c1[1] -= g1 * ph1; c1[2] -= g1 * ph2;
+    c2[0] -= g2 * ph0; c2[1] -= g2 * ph1; c2[2] -= g2 * ph2;
+    c0[1] = c1[0] = (c0[1] + c1[0]) / 2; // la matrice resta simmetrica
+    c0[2] = c2[0] = (c0[2] + c2[0]) / 2;
+    c1[2] = c2[1] = (c1[2] + c2[1]) / 2;
     st.serie++;
     return true;
   }
 
   function capacita(st, posizione, p) {
-    const h = [1, -posizione, 1];
-    return { media: punto(h, st.media), sigma: Math.sqrt(punto(h, prodotto(st.cov, h)) + p.sigmaSerie * p.sigmaSerie) };
+    const h1 = -posizione, m = st.media, [c0, c1, c2] = st.cov;
+    const ph0 = c0[0] + c0[1] * h1 + c0[2], ph1 = c1[0] + c1[1] * h1 + c1[2], ph2 = c2[0] + c2[1] * h1 + c2[2];
+    return { media: m[0] + m[1] * h1 + m[2], sigma: Math.sqrt(ph0 + ph1 * h1 + ph2 + p.sigmaSerie * p.sigmaSerie) };
   }
   // Il logaritmo del massimale: la forza stimata, piu' il carico solito, piu' lo scostamento di quel carico.
   function livello(st, posizione, kg, solito, p) {
@@ -207,17 +215,21 @@
   }
   const attese = (st, kg, posizione, p, solito, pesoReale) => Math.floor(previsione(st, kg, posizione, p, solito, pesoReale) + 0.5);
   // Probabilita' di fare almeno quelle ripetizioni.
-  function probabilita(st, reps, kg, posizione, p, solito, pesoReale) {
-    const c = livello(st, posizione, pesoReale || kg, solito, p);
-    return sotto((c.media - Math.log(kg * (1 + (reps + p.riserva) / p.curva))) / c.sigma);
-  }
+  const probabilitaA = (c, reps, kg, p) => sotto((c.media - Math.log(kg * (1 + (reps + p.riserva) / p.curva))) / c.sigma);
+  const probabilita = (st, reps, kg, posizione, p, solito, pesoReale) => probabilitaA(livello(st, posizione, pesoReale || kg, solito, p), reps, kg, p);
 
   // Le reps a cui puntare: le piu' alte con una probabilita' ragionevole. Un po' sopra quelle attese,
   // perche' un obiettivo sotto l'ultima volta non spinge nessuno.
+  // La stima (livello) non dipende dalle reps e la probabilita' cala quando salgono: si calcola una volta
+  // e si cerca a meta' tra 0 e 40.
   function obiettivo(st, kg, posizione, p, solito, pesoReale) {
-    let reps = 0;
-    while (reps < 40 && probabilita(st, reps + 1, kg, posizione, p, solito, pesoReale) >= p.probObiettivo) reps++;
-    return reps;
+    const c = livello(st, posizione, pesoReale || kg, solito, p);
+    let da = 0, a = 40;
+    while (da < a) {
+      const reps = (da + a + 1) >> 1;
+      if (probabilitaA(c, reps, kg, p) >= p.probObiettivo) da = reps; else a = reps - 1;
+    }
+    return da;
   }
 
   // ---------- Gruppi ----------
@@ -230,6 +242,9 @@
   // al cedimento, quindi non misura la forza. Resta com'era l'ultima volta e la stima non lo guarda.
   const alMassimo = (g, x) => !!x && x.reps === g.massimo;
   const inOrdine = (storia) => storia.slice().sort((a, b) => a.data - b.data);
+  // Le sedute prima di adesso, in ordine di data. Di solito lo sono gia' tutte: allora e' la lista ricevuta.
+  const passateDi = (storia, ora) => (storia.every((x, i) => x.data < ora && (!i || storia[i - 1].data <= x.data))
+    ? storia : inOrdine(storia).filter((x) => x.data < ora));
 
   function raggruppa(riferimento, n, intervallo) {
     const pesi = riferimento.map((x) => (x ? x.kg : null)).filter((k) => k > 0);
@@ -240,9 +255,10 @@
       if (riferimento[j] && riferimento[j].kg > 0) scorso = riferimento[j].kg;
       const g = gruppi[gruppi.length - 1];
       if (g && g.scorso === scorso) g.posti.push(j);
-      else gruppi.push({ scorso, prima: j, posti: [j], minimo: intervallo(j)[0], massimo: intervallo(j)[1] });
+      else { const [minimo, massimo] = intervallo(j); gruppi.push({ scorso, prima: j, posti: [j], minimo, massimo }); }
     }
-    gruppi.forEach((g, i) => { g.avvicinamento = gruppi.slice(i + 1).some((x) => x.scorso > g.scorso); });
+    let dopo = 0; // il piu' pesante dei gruppi che vengono dopo
+    for (let i = gruppi.length - 1; i >= 0; i--) { gruppi[i].avvicinamento = dopo > gruppi[i].scorso; dopo = Math.max(dopo, gruppi[i].scorso); }
     return gruppi;
   }
   function osservaSeduta(st, g, seduta, p, prima, solito) {
@@ -298,7 +314,7 @@
     const misure = [];
     (prima || []).forEach((x, k) => {
       if (!x.muscoli || !x.storia || !x.intervallo || !x.riferimento || !contaFatte(x.righe)) return;
-      const passate = inOrdine(x.storia).filter((y) => y.data < ora);
+      const passate = passateDi(x.storia, ora);
       const oggi = carico(x.muscoli, prima.slice(0, k), (y) => contaFatte(y.righe));
       // Basta il primo gruppo con una serie fatta: gli altri dello stesso esercizio misurano la stessa giornata.
       raggruppa(x.riferimento, x.righe.length, x.intervallo).filter((g) => !g.avvicinamento).some((g) => {
@@ -337,7 +353,7 @@
   // sedute e' il numero di sedute passate su cui poggia la stima.
   function consiglia(r) {
     const p = r.parametri || PARAMETRI;
-    const passate = inOrdine(r.storia).filter((x) => x.data < r.ora);
+    const passate = passateDi(r.storia, r.ora);
     const piano = r.righe.map(() => null);
     // Finche' questo esercizio non e' cominciato si da' per fatto tutto quello che viene prima, come da scheda;
     // da li' in poi contano solo le serie fatte davvero.

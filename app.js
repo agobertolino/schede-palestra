@@ -173,6 +173,18 @@
     window.scrollTo(0, 0);
   }
   const ordinate = () => [...sessioni].sort((a, b) => String(b.data).localeCompare(String(a.data)));
+  // La risposta di "cosa" sulla seduta piu' recente che ne da' una (null compreso), senza riordinare lo storico:
+  // e' una domanda che si rifa' decine di volte a ogni tocco. A parita' di data vale la prima della lista.
+  function piuRecente(cosa) {
+    let data = null, esito;
+    for (let i = sessioni.length - 1; i >= 0; i--) { // le nuove stanno in fondo: le altre si scartano sulla data
+      const d = String(sessioni[i].data);
+      if (data !== null && d < data) continue;
+      const v = cosa(sessioni[i]);
+      if (v !== undefined) { data = d; esito = v; }
+    }
+    return esito;
+  }
   const chiave = (i, ex) => i + '|' + ex.nome;
   // Elenco degli esercizi di oggi: quelli della scheda + quelli aggiunti a mano - quelli tolti.
   // Le modifiche valgono solo per la seduta di oggi (sono nella bozza), la scheda resta com'è.
@@ -395,11 +407,12 @@
   // altrimenti i carichi "ultimo" di schede.json.
   function precedente(scheda, ex) {
     const escludi = inCorso(scheda);
-    for (const s of ordinate()) {
-      if ((!scheda.libera && s.scheda !== scheda.id) || s.id === escludi || !Array.isArray(s.esercizi)) continue;
+    const trovata = piuRecente((s) => {
+      if ((!scheda.libera && s.scheda !== scheda.id) || s.id === escludi || !Array.isArray(s.esercizi)) return undefined;
       const e = s.esercizi.find((x) => stessoEsercizio(x, ex));
-      if (e && Array.isArray(e.serie) && e.serie.length) return { data: s.data, serie: e.serie };
-    }
+      return e && Array.isArray(e.serie) && e.serie.length ? { data: s.data, serie: e.serie } : undefined;
+    });
+    if (trovata) return trovata;
     const kg = Array.isArray(ex.ultimo) ? ex.ultimo : [];
     const reps = Array.isArray(ex.ultimoReps) ? ex.ultimoReps : [];
     const n = Math.max(kg.length, reps.length);
@@ -414,14 +427,13 @@
   // non ne hai scritta una, niente: una nota vecchia di mesi non e' piu' un promemoria.
   function ultimaNota(scheda, ex) {
     const escludi = inCorso(scheda);
-    for (const x of ordinate()) {
-      if (x.id === escludi || !Array.isArray(x.esercizi)) continue;
+    return piuRecente((x) => {
+      if (x.id === escludi || !Array.isArray(x.esercizi)) return undefined;
       const e = x.esercizi.find((y) => stessoEsercizio(y, ex));
-      if (!e || e.saltato) continue;
+      if (!e || e.saltato) return undefined;
       const t = typeof e.nota === 'string' ? e.nota.trim() : '';
       return t ? { data: x.data, testo: t.slice(0, NOTA_MAX) } : null;
-    }
-    return null;
+    }) || null;
   }
 
   function schema(ex) {
@@ -648,12 +660,12 @@
   // Precompila la serie j con la seduta più recente che la contiene, altrimenti con schede.json.
   function precedenteSerie(scheda, ex, j) {
     const escludi = inCorso(scheda);
-    for (const s of ordinate()) {
-      if ((!scheda.libera && s.scheda !== scheda.id) || s.id === escludi || !Array.isArray(s.esercizi)) continue;
+    const trovata = piuRecente((s) => {
+      if ((!scheda.libera && s.scheda !== scheda.id) || s.id === escludi || !Array.isArray(s.esercizi)) return undefined;
       const e = s.esercizi.find((x) => stessoEsercizio(x, ex));
-      const r = e && Array.isArray(e.serie) ? e.serie.find((x) => x.n === j + 1) : null;
-      if (r) return r;
-    }
+      return (e && Array.isArray(e.serie) && e.serie.find((x) => x.n === j + 1)) || undefined;
+    });
+    if (trovata) return trovata;
     const kg = Array.isArray(ex.ultimo) ? num(ex.ultimo[j]) : null;
     const reps = Array.isArray(ex.ultimoReps) ? num(ex.ultimoReps[j]) : null;
     return kg !== null || reps !== null ? { kg, reps } : null;
