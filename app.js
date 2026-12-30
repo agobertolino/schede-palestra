@@ -1064,7 +1064,7 @@
           (mostraPeso ? htmlPasso('kg', 'Peso', 'kg', r.kg, 'il peso') : '') +
           htmlPasso('reps', tempo ? 'Tempo' : 'Reps', tempo ? 'sec' : '', r.reps, tempo ? 'il tempo' : 'le ripetizioni') +
           (r.fatta
-            ? '<button type="button" class="btn btn-tonale piena" data-az="corretta">Conferma</button>' +
+            ? '<button type="button" class="btn btn-tonale piena" data-az="corretta">Chiudi</button>' +
               '<button type="button" class="btn-testo piena" data-az="non-fatta">Segna da fare</button>'
             : '<button type="button" class="btn btn-pri piena" data-az="fatta">Serie fatta<span class="sr-only">, serie ' + (j + 1) + ' di ' + n + '</span></button>') + '</li>';
       } else {
@@ -1371,6 +1371,7 @@
   let dlgGruppo = '';
   let dlgGruppoMio = false; // gruppo scelto a mano nel foglio
   let dlgPosto = null;     // esercizio che si sta cambiando (modo 'cambia')
+  let dlgScelto = null;    // risultato toccato: sta qui e non nel campo, cosi' la lista cercata resta e si puo' correggere
   function renderGruppi() {
     const gruppi = [...new Set(voci().map((c) => c.gruppo))];
     $('#dlg-gruppi').innerHTML = ['', ...gruppi].map((g) =>
@@ -1394,13 +1395,13 @@
   }
   function renderRisultati() {
     const q = $('#dlg-nome').value;
-    const scelto = trova(q);
+    const scelto = trova(dlgScelto || q);
     let ris = cerca(q, dlgGruppo);
     if (dlgPosto) ris = perSomiglianza(ris, dlgPosto.ex, !q.trim());
     ris = ris.slice(0, 60);
     let h = '';
     if (q.trim() && !scelto) {
-      h += '<li><button type="button" class="ris" data-nome="' + esc(q.trim()) + '" aria-pressed="true"><span><b>Usa "' + esc(q.trim()) + '"</b>' +
+      h += '<li><button type="button" class="ris" data-nome="' + esc(q.trim()) + '" aria-pressed="' + (!dlgScelto || dlgScelto === q.trim()) + '"><span><b>Usa "' + esc(q.trim()) + '"</b>' +
         '<small>Esercizio nuovo, non in elenco</small></span>' + ICONA.spunta + '</button></li>';
     }
     h += ris.map((c) => '<li><button type="button" class="ris" data-nome="' + esc(c.nome) + '" aria-pressed="' + (scelto === c) + '"><span><b>' + esc(c.nome) + '</b>' +
@@ -1408,6 +1409,11 @@
     if (!h) h = '<li class="stato">Nessun esercizio in questo gruppo.</li>';
     $('#dlg-risultati').innerHTML = h;
     $('#dlg-conteggio').textContent = plurale(ris.length, 'risultato', 'risultati');
+    $('#dlg-pulisci').hidden = !q;
+    suggerisciSerie(scelto);
+  }
+  // Serie e reps proposte nei due campi per l'esercizio scelto.
+  function suggerisciSerie(scelto) {
     const t = scelto ? modelloScheda(scelto.nome) : null;
     $('#dlg-serie').placeholder = t ? String(nSerie(t)) : '3';
     $('#dlg-reps').placeholder = t && t.reps ? String(t.reps) : (scelto ? repsPredefinite(scelto) || '8-12' : '8-12');
@@ -1422,6 +1428,7 @@
     dlgGruppoMio = false;
     $('#dlg-form').reset();
     $('#dlg-errore').hidden = true;
+    dlgScelto = null;
     $('#dlg-titolo').textContent = dlgPosto ? 'Al posto di ' + dlgPosto.ex.nome : dlgModo === 'scheda' ? 'Aggiungi alla scheda' : 'Aggiungi esercizio';
     dlg.classList.toggle('cambia', !!dlgPosto);
     renderGruppi();
@@ -1435,9 +1442,10 @@
   function adattaFoglio() {
     const vv = window.visualViewport;
     if (!vv || window.innerWidth >= 700) { dlg.style.top = ''; dlg.style.height = ''; return; }
-    const sopra = vv.offsetTop + 12;
-    dlg.style.top = sopra + 'px';
-    dlg.style.height = Math.max(240, vv.height - 12) + 'px';
+    // Il bordo alto e' il piu' basso tra quello visibile e l'isola (o la barra di stato); il basso resta quello visibile.
+    const sopra = 'max(' + vv.offsetTop + 'px, env(safe-area-inset-top, 0px))';
+    dlg.style.top = 'calc(' + sopra + ' + 12px)';
+    dlg.style.height = 'max(240px, calc(' + (vv.offsetTop + vv.height - 12) + 'px - ' + sopra + '))';
   }
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => { if (dlg.open) adattaFoglio(); });
@@ -1447,7 +1455,7 @@
     if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
   }
   function confermaAggiungi() {
-    const scritto = $('#dlg-nome').value.trim();
+    const scritto = dlgScelto || $('#dlg-nome').value.trim();
     if (!scritto) { $('#dlg-errore').hidden = false; $('#dlg-nome').focus(); return; }
     const s = corrente();
     const c = trova(scritto);
@@ -2710,6 +2718,7 @@
 
   $('#dlg-nome').addEventListener('input', () => {
     $('#dlg-errore').hidden = true;
+    dlgScelto = null;
     // Nel cambio il gruppo e' gia' scelto da noi: appena si scrive un nome si cerca ovunque.
     if (dlgPosto && !dlgGruppoMio && dlgGruppo) { dlgGruppo = ''; renderGruppi(); }
     renderRisultati();
@@ -2721,6 +2730,7 @@
     if (!b) return;
     dlgGruppo = b.dataset.g;
     dlgGruppoMio = true;
+    dlgScelto = null; // con un altro gruppo la scelta potrebbe non vedersi piu'
     renderGruppi();
     renderRisultati();
     $('#dlg-risultati').scrollTop = 0;
@@ -2728,12 +2738,20 @@
   $('#dlg-risultati').addEventListener('click', (e) => {
     const b = e.target.closest('[data-nome]');
     if (!b) return;
-    $('#dlg-nome').value = b.dataset.nome;
+    dlgScelto = b.dataset.nome;
     if (dlgPosto) { confermaAggiungi(); return; } // cambiare e' un tocco solo
     $('#dlg-errore').hidden = true;
-    renderRisultati();
+    $('#dlg-risultati').querySelectorAll('[data-nome]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    suggerisciSerie(trova(dlgScelto));
     // La tastiera si chiude, cosi' serie, reps e "Aggiungi" tornano visibili.
     $('#dlg-form').querySelector('button[type="submit"]').focus();
+  });
+  $('#dlg-pulisci').addEventListener('click', () => {
+    const c = $('#dlg-nome');
+    c.value = '';
+    dlgScelto = null;
+    renderRisultati();
+    c.focus();
   });
   $('#dlg-form').addEventListener('submit', (e) => { e.preventDefault(); confermaAggiungi(); });
   $('#dlg-annulla').addEventListener('click', chiudiAggiungi);

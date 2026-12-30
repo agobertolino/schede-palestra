@@ -72,7 +72,12 @@
     </div>
     <div class="campo">
       <label for="dlg-nome">Esercizio</label>
-      <input id="dlg-nome" type="search" autocomplete="off" autocapitalize="sentences" enterkeyhint="search" placeholder="Cerca o scrivi il nome" aria-describedby="dlg-errore">
+      <div class="cerca-campo">
+        <input id="dlg-nome" type="search" autocomplete="off" autocapitalize="sentences" enterkeyhint="search" placeholder="Cerca o scrivi il nome" aria-describedby="dlg-errore">
+        <button type="button" id="dlg-pulisci" class="btn-ico" aria-label="Svuota la ricerca" hidden>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
       <p id="dlg-errore" class="errore-campo" role="alert" hidden>Scrivi o scegli un esercizio.</p>
     </div>
     <div id="dlg-gruppi" class="chips" role="group" aria-label="Gruppo muscolare"></div>

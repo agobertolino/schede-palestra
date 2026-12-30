@@ -174,7 +174,7 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 /* ---------- Allenamento: le carte degli esercizi ----------
    Lo stato e' il riempimento: da fare = solo contorno, iniziata = piastra col bordo gesso, fatta = giallo spento
    con il tassello pieno, aperta = testata in gesso. Il giallo grande resta uno solo: "Serie fatta". */
-.esercizi { display: grid; gap: 16px; margin: 26px 0 48px; }
+.esercizi { display: grid; gap: 24px; margin: 32px 0 48px; }
 .es { position: relative; border: 1.5px solid var(--linea-forte); border-radius: var(--r-m); }
 .es-h { position: relative; font: inherit; }
 .es-testa, .ed-testa { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; min-height: 64px; padding: 10px 0; border: 0; background: none; text-align: left; }
@@ -246,10 +246,10 @@ main { max-width: 600px; margin: 0 auto; padding: 0 16px; }
 .es-piede .btn { flex: 1; min-height: 44px; font-size: var(--t-s); }
 
 /* Il tondino: un cerchio a tratto squadrato. Verde mai, giallo mai: e' un gesto di contorno, non l'azione della seduta.
-   "+" sta sulla linea tra due esercizi (area di tocco 44, cerchio 28), "cestino" toglie l'esercizio aperto. */
-.piu { position: absolute; left: 50%; bottom: -31px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--sub); transform: translateX(-50%); }
-.piu.su { top: -31px; bottom: auto; }
-.piu-c, .tondino { display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--linea-forte); border-radius: 999px; background: var(--bg); transition: transform 90ms ease-out, background-color 120ms ease-out; }
+   "+" sta tra due esercizi (area di tocco 44, cerchio 24 come lo spazio, cosi' non morde le carte), "cestino" toglie l'esercizio aperto. */
+.piu { position: absolute; left: 50%; bottom: -35.5px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--sub); transform: translateX(-50%); }
+.piu.su { top: -35.5px; bottom: auto; }
+.piu-c, .tondino { display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--linea-forte); border-radius: 999px; background: var(--bg); transition: transform 90ms ease-out, background-color 120ms ease-out; }
 .piu-c .ico { width: 14px; height: 14px; }
 .piu:active .piu-c { transform: scale(0.92); background: var(--sup2); }
 .tondino { width: 44px; height: 44px; background: none; color: var(--sub); }
@@ -342,6 +342,10 @@ button.riep-prog.chiusa span { display: -webkit-box; -webkit-box-orient: vertica
 .campo + .btn { margin-top: 20px; }
 input[type="search"] { -webkit-appearance: none; appearance: none; }
 input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
+/* La x per svuotare la ricerca sta dentro il campo, a destra. */
+.cerca-campo { position: relative; }
+.campo .cerca-campo input { padding-right: 52px; }
+.cerca-campo .btn-ico { position: absolute; right: 4px; top: 4px; color: var(--sub); }
 
 /* Editor della scheda */
 .ed-lista { border-top: 1px solid var(--linea); margin-bottom: 16px; }
@@ -404,7 +408,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .pillola.finito { background: var(--acc); color: var(--su-acc); outline: 1.5px solid var(--acc-bordo); }
 
 /* Il messaggio copre la testata per un paio di secondi, non il contenuto. */
-.toast { position: fixed; top: calc(6px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 60; width: max-content; max-width: calc(100% - 24px); min-height: 44px; display: flex; align-items: center; padding: 8px 18px; border-radius: var(--r-m); background: var(--inv); color: var(--su-inv); font-weight: 600; font-size: var(--t-s); text-align: center; }
+.toast { position: fixed; top: calc(6px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 60; width: max-content; max-width: calc(100% - 24px); min-height: 44px; display: flex; align-items: center; padding: 8px 18px; border-radius: var(--r-m); background: var(--inv); color: var(--su-inv); font-weight: 600; font-size: var(--t-s); text-align: center; pointer-events: none; }
 
 /* ---------- Foglio "Aggiungi esercizio" ---------- */
 .foglio { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 0; right: 0; bottom: auto; width: 100%; max-width: 600px; height: calc(100dvh - 12px - env(safe-area-inset-top)); max-height: none; margin: 0 auto; padding: 0; border: 0; border-radius: var(--r-l) var(--r-l) 0 0; background: var(--sup); color: var(--txt); overflow: hidden; }
