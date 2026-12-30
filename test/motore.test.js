@@ -375,6 +375,15 @@ test('atleta finto: la stima prevede le reps almeno bene quanto "come l\'ultima 
   assert.ok(Math.abs(stima - sola) < 1e-9, 'senza altri esercizi le due stime coincidono');
 });
 
+test('la verifica salta un esercizio che l\'ultima volta non aveva pesi, e misura gli altri', () => {
+  const rng = sempre(7, 9);
+  const passate = storia([[28, [8, 8, 7]], [28, [9, 8, 7]], [28, [9, 8, 7]], [28, [8, 8, 7]]]);
+  const sedute = schedaUnica(passate, rng);
+  const senzaPeso = { chiave: 'tibiale', muscoli: { Tibiali: 1 }, serie: serie(null, [15, 15]), intervallo: rng };
+  sedute.forEach((sed) => sed.esercizi.push(senzaPeso));
+  assert.deepEqual(Motore.verifica(sedute), Motore.verifica(schedaUnica(passate, rng)));
+});
+
 test('la verifica non misura niente finche\' la stima non e\' attiva', () => {
   const rng = sempre(7, 9);
   assert.deepEqual(Motore.verifica([]), []);

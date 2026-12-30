@@ -447,7 +447,7 @@
       seduta.esercizi.forEach((e, k) => {
         const miei = e.intervallo && !visti.has(e.chiave) ? gruppi.get(e.chiave) : null;
         visti.add(e.chiave);
-        if (miei) {
+        if (miei && miei.length) { // senza pesi l'ultima volta non ci sono gruppi da misurare
           const prima = carico(e.muscoli, fatti, (x) => x.serie);
           const pesa = Math.exp(p.faticaPrima * prima);
           const daPrima = forma(e.muscoli, misure, p);
