@@ -1406,7 +1406,7 @@
     return lista.map((x) => ({ x, v: voto(x) })).sort((a, b) => a.v - b.v || a.x.nome.localeCompare(b.x.nome)).map((o) => o.x);
   }
   function renderRisultati() {
-    const q = $('#dlg-nome').value;
+    const q = $('#dlg-cerca').value;
     const scelto = trova(dlgScelto || q);
     let ris = cerca(q, dlgGruppo);
     if (dlgPosto) ris = perSomiglianza(ris, dlgPosto.ex, !q.trim());
@@ -1448,7 +1448,7 @@
     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
     adattaFoglio();
     $('#dlg-risultati').scrollTop = 0;
-    if (dlgPosto) $('#dlg-annulla').focus(); else $('#dlg-nome').focus(); // le alternative si leggono senza tastiera davanti
+    if (dlgPosto) $('#dlg-annulla').focus(); else $('#dlg-cerca').focus(); // le alternative si leggono senza tastiera davanti
   }
   // Con la tastiera aperta lo schermo visibile si riduce: il foglio lo segue, cosi' "Aggiungi" resta raggiungibile.
   function adattaFoglio() {
@@ -1467,8 +1467,8 @@
     if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
   }
   function confermaAggiungi() {
-    const scritto = dlgScelto || $('#dlg-nome').value.trim();
-    if (!scritto) { $('#dlg-errore').hidden = false; $('#dlg-nome').focus(); return; }
+    const scritto = dlgScelto || $('#dlg-cerca').value.trim();
+    if (!scritto) { $('#dlg-errore').hidden = false; $('#dlg-cerca').focus(); return; }
     const s = corrente();
     const c = trova(scritto);
     const nome = c ? c.nome : scritto;      // nome ufficiale del catalogo, così si ritrovano gli stessi esercizi
@@ -1637,8 +1637,8 @@
     const s = schede.find((x) => x.id === modificaId);
     if (!s) { vista = 'impostazioni'; render(); return; }
     const n = s.esercizi.length;
-    let h = '<div class="campo"><label for="ed-nome">Nome della scheda</label>' +
-      '<input id="ed-nome" type="text" maxlength="24" autocomplete="off" value="' + esc(s.nome) + '"></div>' +
+    let h = '<div class="campo"><label for="ed-titolo">Titolo</label>' +
+      '<input id="ed-titolo" type="text" maxlength="24" autocomplete="off" value="' + esc(s.nome) + '"></div>' +
       '<div class="campo"><label for="ed-nota">Nota<small>facoltativa</small></label>' +
       '<input id="ed-nota" type="text" autocomplete="off" value="' + esc(s.nota || '') + '"></div>' +
       '<h2 class="sez">Esercizi</h2>';
@@ -1651,7 +1651,7 @@
           '<span class="ed-n" aria-hidden="true">' + (i + 1) + '</span><span class="es-nome">' + esc(ex.nome) + '</span>' +
           (ap ? ICONA.su : ICONA.giu) + '<span class="es-sotto">' + esc(schema(ex)) + '</span></button></h3>';
         if (!ap) return c + '</li>';
-        c += '<div class="campo"><label for="ex-nome">Nome</label><input id="ex-nome" data-campo="nome" type="text" autocomplete="off" value="' + esc(ex.nome) + '"></div>' +
+        c += '<div class="campo"><label for="ex-esercizio">Esercizio</label><input id="ex-esercizio" data-campo="nome" type="text" autocomplete="off" value="' + esc(ex.nome) + '"></div>' +
           '<div class="due"><div class="campo"><label for="ex-serie">Serie</label><input id="ex-serie" data-campo="serie" type="text" inputmode="numeric" maxlength="2" autocomplete="off" value="' + esc(ex.serie) + '"></div>' +
           '<div class="campo"><label for="ex-reps">Reps</label><input id="ex-reps" data-campo="reps" type="text" autocomplete="off" aria-describedby="ex-reps-aiuto" value="' + esc(ex.reps ?? '') + '">' +
           '<p class="aiuto" id="ex-reps-aiuto">Per esempio 8-12, oppure 30" per i secondi.</p></div></div>' +
@@ -2655,7 +2655,7 @@
     if (vista !== 'modifica') return;
     const s = schede.find((x) => x.id === modificaId);
     if (!s) return;
-    if (t.id === 'ed-nome') {
+    if (t.id === 'ed-titolo') {
       const nome = t.value.trim();
       if (!nome) { t.value = s.nome; return; }
       s.nome = nome; salvaSchede();
@@ -2730,7 +2730,7 @@
     $('#timer-riduci').focus({ preventScroll: true });
   });
 
-  $('#dlg-nome').addEventListener('input', () => {
+  $('#dlg-cerca').addEventListener('input', () => {
     $('#dlg-errore').hidden = true;
     dlgScelto = null;
     // Nel cambio il gruppo e' gia' scelto da noi: appena si scrive un nome si cerca ovunque.
@@ -2738,7 +2738,7 @@
     renderRisultati();
   });
   // "Cerca" sulla tastiera la chiude e lascia vedere i risultati: aggiungere e' solo del pulsante, se no "Curl" diventava un esercizio.
-  $('#dlg-nome').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+  $('#dlg-cerca').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
   $('#dlg-gruppi').addEventListener('click', (e) => {
     const b = e.target.closest('[data-g]');
     if (!b) return;
@@ -2761,7 +2761,7 @@
     $('#dlg-form').querySelector('button[type="submit"]').focus();
   });
   $('#dlg-pulisci').addEventListener('click', () => {
-    const c = $('#dlg-nome');
+    const c = $('#dlg-cerca');
     c.value = '';
     dlgScelto = null;
     renderRisultati();

@@ -5,6 +5,7 @@ PWA vanilla JS (nessun build) per segnare gli allenamenti. File: `index.html`, `
 ## Convenzioni
 - Testi dell'interfaccia e nomi di funzioni/variabili in italiano; nomi degli esercizi in italiano (il nome inglese e i nomi vecchi restano negli `alias`).
 - Dati in localStorage con chiavi `sp.*` (vedi `K` in `app.js`). Non cambiare la struttura dei dati senza migrazione.
+- Nei campi di testo niente "nome" in `id`, `name`, etichetta o segnaposto: iPhone crede che sia il nome di una persona e propone i contatti (`autocomplete="off"` non basta).
 - Ad ogni rilascio incrementare `CACHE` in `sw.js` (service worker cache-first). Ogni file nuovo va aggiunto a `FILES`, altrimenti offline manca.
 - Il tasto "Aggiorna l'app" (Impostazioni) rifa il download dei `FILES` con `cache: 'reload'` e ricarica: un file nuovo va in `FILES` anche per questo. La versione mostrata e' il numero in `CACHE`.
 - Home con due schede: `tab` e' `'oggi'` (il giorno di `programma.json`; con `esercizi` nel giorno e' la scheda virtuale id `oggi`) o `'mia'` (scelta del giorno in `sp.mia`: un modello di `schede` oppure `libera`, "da zero").
